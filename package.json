@@ -26,10 +26,10 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/mdx": "^8.1.2",
-    "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.4",
-    "@astrojs/svelte": "^9.1.2",
+    "@astrojs/mdx": "^8.1.6",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/svelte": "^9.1.6",
     "@expressive-code/core": "^0.44.4",
     "@expressive-code/plugin-collapsible-sections": "^0.44.4",
     "@expressive-code/plugin-line-numbers": "^0.44.4",
@@ -39,7 +39,7 @@
     "@iconify-json/simple-icons": "^1.2.103",
     "@iconify/tailwind4": "^1.2.3",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.4.4",
+    "astro": "^7.4.14",
     "astro-expressive-code": "^0.44.4",
     "astro-icon": "^1.2.0",
     "hast-util-select": "^6.0.4",
@@ -64,7 +64,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@astrojs/markdown-remark": "^7.3.5",
+    "@astrojs/markdown-remark": "^7.3.10",
     "@types/qrcode": "^1.5.6",
     "cn-font-split": "^7.4.3",
     "pangu": "^10.4.1",
