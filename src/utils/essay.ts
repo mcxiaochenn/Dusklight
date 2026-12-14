@@ -196,7 +196,10 @@ export function loadEssayData(projectRoot = process.cwd()): EssayData {
  * 生成首页轮播条单行预览文案（仿 AnZhiYu：折叠换行并附带媒体标记）
  */
 export function getEssayPreviewText(item: EssayItem, maxLength = 72): string {
-  const singleLine = item.content.replace(/\s+/g, " ").trim();
+  const singleLine = item.content
+    .replace(/~~([^~\n]+)~~/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
   const badges: string[] = [];
   if (item.images.length > 0) badges.push("【图片】");
   if (item.videos.length > 0) badges.push("【视频】");

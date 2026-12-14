@@ -111,14 +111,42 @@
   transition: opacity 50ms ease-out;
 }
 
-/* ── 强调 ── */
+/* ── 强调与删除线 ── */
 .prose strong, .prose b {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--foreground);
 }
 
 .prose em {
   font-style: italic;
+}
+
+/* 删除线默认加灰降权，拉开与正常正文的视觉对比度 */
+.prose del,
+.prose s {
+  color: oklch(0.56 0.012 var(--hue));
+  text-decoration-line: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in oklab, currentColor 75%, transparent);
+  transition: color var(--duration-fast) var(--ease-material);
+}
+
+:root.dark .prose del,
+:root.dark .prose s {
+  color: oklch(0.62 0.012 var(--hue));
+}
+
+.prose del:hover,
+.prose s:hover {
+  color: var(--foreground-secondary);
+}
+
+.prose :is(del, s) :is(strong, b, em, a, code) {
+  color: inherit;
+}
+
+.prose :is(del, s) a {
+  text-decoration-color: color-mix(in oklab, currentColor 50%, transparent);
 }
 
 /* ── 图片 ── */
@@ -147,6 +175,8 @@
 }
 
 .prose ul { list-style: disc; }
+.prose ul ul { list-style: circle; }
+.prose ul ul ul { list-style: square; }
 .prose ol { list-style: decimal; }
 
 .prose li {
@@ -163,9 +193,28 @@
   margin-bottom: 0;
 }
 
-/* 任务列表 */
-.prose ul li {
-  list-style: disc;
+/* 任务列表（GFM Task List） */
+.prose ul.contains-task-list {
+  list-style: none;
+  padding-left: 0.35em;
+}
+
+.prose li.task-list-item {
+  list-style: none;
+  padding-left: 0;
+}
+
+.prose li.task-list-item input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 1em;
+  height: 1em;
+  margin-right: 0.5em;
+  vertical-align: -0.15em;
+  cursor: default;
+}
+
+.prose li.task-list-item:has(> input[type="checkbox"]:checked) {
+  color: var(--foreground-muted);
 }
 
 /* ── 引用块 — 磨砂玻璃 ──
@@ -207,9 +256,9 @@
   font-family: var(--font-mono);
   font-size: 0.85em;
   font-weight: 500;
-  padding: 0.15em 0.4em;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
+  padding: 0.15em 0.42em;
+  background: color-mix(in oklab, var(--accent) 9%, var(--surface-2));
+  border: 1px solid color-mix(in oklab, var(--accent) 18%, var(--border));
   border-radius: var(--radius-sm);
   word-break: break-word;
 }
@@ -268,6 +317,7 @@
 
 .prose th, .prose td {
   padding: var(--space-2) var(--space-3);
+  border: none;
   border-bottom: 1px solid var(--border-subtle);
   text-align: left;
 }
@@ -326,10 +376,58 @@
   border-radius: var(--radius-sm);
 }
 
-/* ── 上下标 ── */
+/* ── 上下标与 GFM 脚注 ── */
 .prose sup, .prose sub {
   font-size: 0.75em;
   line-height: 0;
+}
+
+.prose [id^="user-content-fn"],
+.prose a[data-footnote-ref] {
+  scroll-margin-top: calc(var(--header-height) + var(--space-6));
+}
+
+.prose .footnotes {
+  margin-top: var(--space-8);
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--border);
+  font-size: var(--text-sm);
+  color: var(--foreground-secondary);
+}
+
+.prose .footnotes ol {
+  padding-left: 1.4em;
+  margin-bottom: 0;
+}
+
+/* ── 折叠块 <details> / <summary> ── */
+.prose details {
+  margin: 1.5rem 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation)) brightness(var(--glass-brightness));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation)) brightness(var(--glass-brightness));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-sm), var(--glass-highlight);
+}
+
+.prose summary {
+  font-weight: 600;
+  color: var(--foreground);
+  cursor: pointer;
+  user-select: none;
+  list-style-position: outside;
+}
+
+.prose details[open] > summary {
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.prose details > :last-child {
+  margin-bottom: 0;
 }
 
 /* ── 锚点链接 ── */
@@ -449,6 +547,31 @@
 
 .prose .admonition.bdm-caution .bdm-title {
   color: oklch(0.5 0.2 25);
+}
+
+/* 暗色模式下提高 Admonition 标题亮度，改善毛玻璃底上的可读性 */
+:root.dark .prose .admonition.bdm-note .bdm-title {
+  color: oklch(0.78 0.14 250);
+}
+
+:root.dark .prose .admonition.bdm-info .bdm-title {
+  color: oklch(0.78 0.13 210);
+}
+
+:root.dark .prose .admonition.bdm-tip .bdm-title {
+  color: oklch(0.78 0.14 155);
+}
+
+:root.dark .prose .admonition.bdm-important .bdm-title {
+  color: oklch(0.78 0.17 300);
+}
+
+:root.dark .prose .admonition.bdm-warning .bdm-title {
+  color: oklch(0.82 0.15 75);
+}
+
+:root.dark .prose .admonition.bdm-caution .bdm-title {
+  color: oklch(0.76 0.18 25);
 }
 
 /* ── 行内剧透遮罩 :spoiler[...] ── */

@@ -20,7 +20,7 @@ const totalCount = essayData.essayList.length;
 const hasOverflow = totalCount > essayData.limit;
 
 interface TextSegment {
-  type: "text" | "link";
+  type: "text" | "link" | "del";
   value: string;
   href?: string;
   external?: boolean;
@@ -28,24 +28,28 @@ interface TextSegment {
 
 function splitTextWithLinks(text: string): TextSegment[] {
   if (!text) return [];
-  const urlRegex = /(https?:\/\/[^\s<>"'）)\]]+)/g;
+  const tokenRegex = /(https?:\/\/[^\s<>"'）)\]]+|~~[^~\n]+~~)/g;
   const segments: TextSegment[] = [];
   let lastIndex = 0;
 
-  for (const match of text.matchAll(urlRegex)) {
+  for (const match of text.matchAll(tokenRegex)) {
     const start = match.index ?? 0;
-    const rawUrl = match[0];
+    const rawToken = match[0];
     if (start > lastIndex) {
       segments.push({ type: "text", value: text.slice(lastIndex, start) });
     }
-    const external = isExternalUrl(rawUrl);
-    segments.push({
-      type: "link",
-      value: rawUrl,
-      href: external ? toExternalRedirect(rawUrl) : rawUrl,
-      external,
-    });
-    lastIndex = start + rawUrl.length;
+    if (rawToken.startsWith("~~") && rawToken.endsWith("~~") && rawToken.length > 4) {
+      segments.push({ type: "del", value: rawToken.slice(2, -2) });
+    } else {
+      const external = isExternalUrl(rawToken);
+      segments.push({
+        type: "link",
+        value: rawToken,
+        href: external ? toExternalRedirect(rawToken) : rawToken,
+        external,
+      });
+    }
+    lastIndex = start + rawToken.length;
   }
 
   if (lastIndex < text.length) {
@@ -151,6 +155,8 @@ const buttonHref = buttonIsExternal
                               >
                                 {seg.value}
                               </a>
+                            ) : seg.type === "del" ? (
+                              <del class="bber-del">{seg.value}</del>
                             ) : (
                               seg.value
                             )
@@ -548,6 +554,22 @@ const buttonHref = buttonIsExternal
 
   .bber-inline-link:hover {
     color: var(--accent-bright);
+  }
+
+  .bber-del {
+    color: oklch(0.56 0.012 var(--hue));
+    text-decoration-line: line-through;
+    text-decoration-thickness: 1.5px;
+    text-decoration-color: color-mix(in oklab, currentColor 75%, transparent);
+    transition: color var(--duration-fast) var(--ease-material);
+  }
+
+  :global(:root.dark) .bber-del {
+    color: oklch(0.62 0.012 var(--hue));
+  }
+
+  .bber-del:hover {
+    color: var(--foreground-secondary);
   }
 
   /* 配图网格 */
