@@ -537,6 +537,13 @@ export const friendsData: FriendItem[] = [
 		rss: "https://www.jerrynis.com/rss.xml",
 		tags: ["技术"],
 	},
+	{
+		title: "影视飓风",
+		imgurl: "https://www.ysjf.com/logo.svg",
+		desc: "让我们一起，无限进步！",
+		siteurl: "https://www.ysjf.com",
+		tags: ["企业"],
+	},
 ];
 
 /** 供友链检测与朋友圈服务共用的数据，保持展示列表的原始顺序。 */
