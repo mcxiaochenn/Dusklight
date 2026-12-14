@@ -16,8 +16,8 @@ export interface SidebarStats {
   categoryCount: number;
   tagCount: number;
   totalWords: number;
-  /** 最新文章的面值日 YYYY-MM-DD（UTC 读取） */
-  latestDay: string;
+  /** 全站最近一次提交时间（ISO 8601） */
+  latestActivity: string;
 }
 
 interface Props {
@@ -41,7 +41,7 @@ const { stats } = Astro.props;
       categoryCount={stats.categoryCount}
       tagCount={stats.tagCount}
       totalWords={stats.totalWords}
-      latestDay={stats.latestDay}
+      latestActivity={stats.latestActivity}
     />
     {commentConfig.enabled && commentConfig.recentComments.enabled && (
       <RecentComments

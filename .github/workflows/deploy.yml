@@ -6,6 +6,9 @@ on:
   # 接收内容仓库的触发
   repository_dispatch:
     types: [content-updated]
+  # 每天北京时间凌晨 04:00 自动刷新追番数据（不产生新 commit，不影响最后活动时间）
+  schedule:
+    - cron: "0 20 * * *"
   # 手动触发
   workflow_dispatch:
 

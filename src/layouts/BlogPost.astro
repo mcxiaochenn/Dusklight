@@ -210,7 +210,7 @@ const hasToc = showToc && !isEncrypted && headings.some((h) => h.depth >= 2 && h
       </article>
 
       <div class="article__sidebar">
-        <Sidebar stats={stats ?? { postCount: 0, categoryCount: 0, tagCount: 0, totalWords: 0, latestDay: "2026-01-01" }}>
+        <Sidebar stats={stats ?? { postCount: 0, categoryCount: 0, tagCount: 0, totalWords: 0, latestActivity: "" }}>
           {hasToc && <TOC slot="after-announcement" headings={headings} />}
         </Sidebar>
       </div>

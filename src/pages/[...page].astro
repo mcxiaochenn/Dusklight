@@ -23,6 +23,7 @@ import EssayBar from "../components/home/EssayBar.astro";
 import type { EssayBarItem } from "../components/home/EssayBar.astro";
 import JsonLd from "../components/seo/JsonLd.astro";
 import { loadEssayData, getEssayPreviewText, formatEssayDate } from "../utils/essay";
+import { getLatestCommitIso } from "../utils/site-activity";
 
 type BlogPost = CollectionEntry<"blog">;
 
@@ -105,17 +106,14 @@ export const getStaticPaths: GetStaticPaths = async ({ paginate }) => {
     })
   );
 
-  // 侧栏统计（全量口径）
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const utcDay = (d: Date) =>
-    `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  // 侧栏统计（全量口径；最后活动取双仓库最新 commit 时间）
   const latest = allPosts.reduce((m, p) => (p.data.date > m ? p.data.date : m), new Date(0));
   const stats: SidebarStats = {
     postCount: allPosts.length,
     categoryCount: new Set(allPosts.map((p) => p.data.category).filter(Boolean)).size,
     tagCount: new Set(allPosts.flatMap((p) => p.data.tags)).size,
     totalWords,
-    latestDay: utcDay(latest),
+    latestActivity: getLatestCommitIso(latest),
   };
 
   const essayData = loadEssayData();

@@ -14,14 +14,14 @@ interface Props {
   categoryCount: number;
   tagCount: number;
   totalWords: number;
-  /** 最新文章面值日 YYYY-MM-DD */
-  latestDay: string;
+  /** 全站最近一次提交时间（ISO 8601） */
+  latestActivity: string;
 }
 
-const { postCount, categoryCount, tagCount, totalWords, latestDay } = Astro.props;
+const { postCount, categoryCount, tagCount, totalWords, latestActivity } = Astro.props;
 ---
 
-<div class="site-stats" data-start={siteConfig.siteStartDate} data-latest={latestDay} data-api={siteConfig.analytics.apiUrl}>
+<div class="site-stats" data-start={siteConfig.siteStartDate} data-latest={latestActivity} data-api={siteConfig.analytics.apiUrl}>
   {/* 上部：春节倒计时 & 时间进度条 */}
   <Calendar />
 
@@ -74,9 +74,32 @@ const { postCount, categoryCount, tagCount, totalWords, latestDay } = Astro.prop
     const days = root.querySelector('[data-stat="days"]');
     if (days) days.textContent = `${Math.floor((Date.now() - new Date(root.dataset.start + START_SUFFIX).getTime()) / DAY)} 天`;
     const active = root.querySelector('[data-stat="active"]');
-    if (active) {
-      const diff = Math.floor((Date.now() - new Date(root.dataset.latest + START_SUFFIX).getTime()) / DAY);
-      active.textContent = diff <= 0 ? "今天" : `${diff} 天前`;
+    if (active && root.dataset.latest) {
+      const ts = Date.parse(root.dataset.latest);
+      if (!Number.isNaN(ts)) {
+        const diffSec = Math.max(1, Math.floor((Date.now() - ts) / 1000));
+        let label;
+        if (diffSec < 60) {
+          label = `${diffSec} 秒前`;
+        } else if (diffSec < 3600) {
+          label = `${Math.floor(diffSec / 60)} 分钟前`;
+        } else if (diffSec < 86400) {
+          label = `${Math.floor(diffSec / 3600)} 小时前`;
+        } else if (diffSec < 86400 * 30) {
+          label = `${Math.floor(diffSec / 86400)} 天前`;
+        } else if (diffSec < 86400 * 365) {
+          label = `${Math.max(1, Math.floor(diffSec / (86400 * 30)))} 个月前`;
+        } else {
+          label = `${Math.floor(diffSec / (86400 * 365))} 年前`;
+        }
+        active.textContent = label;
+        const d = new Date(ts);
+        const p2 = (n) => String(n).padStart(2, "0");
+        active.setAttribute(
+          "title",
+          `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`,
+        );
+      }
     }
 
     var apiUrl = root.dataset.api;

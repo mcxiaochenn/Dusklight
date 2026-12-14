@@ -3,6 +3,7 @@ import { type CollectionEntry, getCollection, render } from "astro:content";
 import BlogPost from "../../layouts/BlogPost.astro";
 import type { SidebarStats } from "../../components/sidebar/Sidebar.astro";
 import { getPostSlug } from "@/utils/abbrlink";
+import { getLatestCommitIso } from "@/utils/site-activity";
 
 export async function getStaticPaths() {
   // 排除草稿：这里决定「是否生成 HTML 页面」。首页/归档/RSS 都已过滤，
@@ -23,9 +24,6 @@ export async function getStaticPaths() {
     })
   );
 
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const utcDay = (d: Date) =>
-    `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
   const latest = posts.reduce((m, p) => (p.data.date > m ? p.data.date : m), new Date(0));
 
   const stats: SidebarStats = {
@@ -33,7 +31,7 @@ export async function getStaticPaths() {
     categoryCount: new Set(posts.map((p) => p.data.category).filter(Boolean)).size,
     tagCount: new Set(posts.flatMap((p) => p.data.tags)).size,
     totalWords,
-    latestDay: utcDay(latest),
+    latestActivity: getLatestCommitIso(latest),
   };
 
   return posts.map((post) => ({
