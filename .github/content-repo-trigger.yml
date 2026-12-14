@@ -1,9 +1,11 @@
 # =====================================================
-# 此文件需要复制到内容仓库 (Dusklight-Content)
+# 此文件已同步部署到内容仓库 (Dusklight-Content)
 # 路径: Dusklight-Content/.github/workflows/trigger-build.yml
+# 需在 Dusklight-Content 仓库 Secrets 中配置 FRAMEWORK_REPO_TOKEN
+# （对 mcxiaochenn/Dusklight 拥有 Contents: Read and write 权限）
 # =====================================================
 
-name: Trigger Framework Build
+name: Trigger Dusklight Build
 
 on:
   push:
@@ -13,15 +15,23 @@ on:
       - "pages/**"
       - "data/**"
       - "images/**"
+  workflow_dispatch:
 
 jobs:
   trigger:
     runs-on: ubuntu-latest
     steps:
-      - name: Repository Dispatch
-        uses: peter-evans/repository-dispatch@v3
-        with:
-          token: ${{ secrets.FRAMEWORK_REPO_TOKEN }}
-          repository: mcxiaochen/Dusklight
-          event-type: content-updated
-          client-payload: '{"ref": "${{ github.ref }}", "sha": "${{ github.sha }}"}'
+      - name: Dispatch content-updated to mcxiaochenn/Dusklight
+        env:
+          TOKEN: ${{ secrets.FRAMEWORK_REPO_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Missing secret FRAMEWORK_REPO_TOKEN in Dusklight-Content repository settings."
+            exit 1
+          fi
+          curl --fail-with-body -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/repos/mcxiaochenn/Dusklight/dispatches \
+            -d "{\"event_type\":\"content-updated\",\"client_payload\":{\"ref\":\"${GITHUB_REF}\",\"sha\":\"${GITHUB_SHA}\"}}"

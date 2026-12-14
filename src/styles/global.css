@@ -8,7 +8,6 @@
  */
 
 @import "./tailwind.css";
-@import "./fonts.generated.css";
 @import "./fonts.css";
 @import "./tokens.css";
 @import "./reset.css";

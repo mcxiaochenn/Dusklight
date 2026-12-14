@@ -107,12 +107,12 @@
   --space-24: 6rem;     /* 96px */
 
   /* ═══════════════════════════════════════════════════════
-     TYPOGRAPHY — 中文网字计划（寒蝉全圆体 + Maple Mono CN）
+     TYPOGRAPHY — 跟随用户设备与操作系统默认字体
      ═══════════════════════════════════════════════════════ */
-  --font-display: "寒蝉全圆体 Bold", "寒蝉全圆体", "MiSans Subset", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-body: "寒蝉全圆体", "MiSans Subset", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-cjk: "寒蝉全圆体", "MiSans Subset", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-mono: "Maple Mono CN", "Maple Mono", "Cascadia Code", "SF Mono", monospace;
+  --font-display: system-ui, -apple-system, sans-serif;
+  --font-body: system-ui, -apple-system, sans-serif;
+  --font-cjk: system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Apple-style tracking — size-specific, never fixed.
      Large text: negative tracking (tighter).

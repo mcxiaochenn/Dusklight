@@ -1,7 +1,6 @@
 ---
 import { commentPageKey } from "../../utils/comment-path";
 import { siteConfig } from "../../config/site";
-import "../../styles/fonts.generated.css";
 const target = commentPageKey(Astro.url.pathname);
 ---
 
@@ -24,5 +23,5 @@ const target = commentPageKey(Astro.url.pathname);
 </html>
 
 <style>
-  body { font-family: "MiSans Subset", "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  body { font-family: system-ui, -apple-system, sans-serif; }
 </style>

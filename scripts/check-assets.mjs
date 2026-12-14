@@ -37,20 +37,11 @@ checkFiles("背景图", backgroundImages, MIB);
 
 const homepage = readFileSync(resolve(distDir, "index.html"), "utf8");
 const links = [...homepage.matchAll(/<link\b[^>]*>/gi)].map((match) => match[0]);
-const chineseFontLinks = links
-	.filter((tag) => getAttribute(tag, "rel") === "stylesheet")
-	.map((tag) => getAttribute(tag, "href"))
-	.filter((href) => href?.includes("cn-font.claude-code-best.win"));
 const homepageStyles = links
 	.filter((tag) => getAttribute(tag, "rel") === "stylesheet")
 	.map((tag) => getAttribute(tag, "href"))
 	.filter((href) => href && !/^https?:\/\//i.test(href))
 	.map(toDistFile);
-
-if (chineseFontLinks.length < 2) {
-	console.error("首页未正确引入中文网字计划字体分包样式（寒蝉全圆体与 Maple Mono CN）。");
-	process.exit(1);
-}
 
 checkTotal("首页本地样式总量", homepageStyles, 130 * 1024);
 
