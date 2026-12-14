@@ -19,6 +19,9 @@ import { siteConfig } from "../config/site";
 import { skillsData } from "../data/skills";
 import { getPostSlug, getPostUrl } from "../utils/abbrlink";
 import HomeHero from "../components/home/HomeHero.svelte";
+import EssayBar from "../components/home/EssayBar.astro";
+import type { EssayBarItem } from "../components/home/EssayBar.astro";
+import { loadEssayData, getEssayPreviewText, formatEssayDate } from "../utils/essay";
 
 type BlogPost = CollectionEntry<"blog">;
 
@@ -35,6 +38,9 @@ interface HomeProps {
   }>;
   heroLabel: string;
   allPostUrls: string[];
+  homeEssayEnabled: boolean;
+  homeEssayTitle: string;
+  homeEssays: EssayBarItem[];
 }
 
 export const getStaticPaths: GetStaticPaths = async ({ paginate }) => {
@@ -111,6 +117,12 @@ export const getStaticPaths: GetStaticPaths = async ({ paginate }) => {
     latestDay: utcDay(latest),
   };
 
+  const essayData = loadEssayData();
+  const homeEssays: EssayBarItem[] = essayData.essayList.slice(0, 10).map((item) => ({
+    preview: getEssayPreviewText(item),
+    date: formatEssayDate(item),
+  }));
+
   return paginate(allPosts, {
     pageSize: siteConfig.postsPerPage,
     props: {
@@ -120,11 +132,25 @@ export const getStaticPaths: GetStaticPaths = async ({ paginate }) => {
       heroPosts,
       heroLabel,
       allPostUrls,
+      homeEssayEnabled: essayData.homeEssay,
+      homeEssayTitle: essayData.title,
+      homeEssays,
     },
   });
 };
 
-const { page, excerpts, stats, categories, heroPosts, heroLabel, allPostUrls } = Astro.props as unknown as HomeProps;
+const {
+  page,
+  excerpts,
+  stats,
+  categories,
+  heroPosts,
+  heroLabel,
+  allPostUrls,
+  homeEssayEnabled,
+  homeEssayTitle,
+  homeEssays,
+} = Astro.props as unknown as HomeProps;
 const baseUrl = "/";
 const isFirstPage = page.currentPage === 1;
 
@@ -140,6 +166,11 @@ const marqueePairs = [...skillPairs, ...skillPairs];
 
 <BaseLayout>
   <section class="posts">
+    {/* ── 首页顶部即刻短文轮播条（仿 AnZhiYu #bbTimeList，置于 #home-top 正上方） ── */}
+    {isFirstPage && homeEssayEnabled && homeEssays.length > 0 && (
+      <EssayBar items={homeEssays} title={homeEssayTitle} />
+    )}
+
     {/* ── 首页首屏顶部双栏（Mo 的记事簿 #home_top 风格） ── */}
     {isFirstPage && heroPosts.length > 0 && (
       <div class="home-top" id="home-top">

@@ -432,7 +432,7 @@
     const lb = document.getElementById("lightbox");
     const lbImg = document.getElementById("lightbox-img") as HTMLImageElement;
     if (!lb || !lbImg) return;
-    document.querySelectorAll(".prose img").forEach((img) => {
+    document.querySelectorAll(".prose img, [data-lightbox]").forEach((img) => {
       if ((img as HTMLElement).dataset.lbInit) return;
       (img as HTMLElement).dataset.lbInit = "1";
       (img as HTMLElement).style.cursor = "zoom-in";

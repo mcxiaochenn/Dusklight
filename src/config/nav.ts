@@ -36,6 +36,7 @@ export const navConfig = {
       label: "关于",
       href: "/about/",
       children: [
+        { label: "即刻短文", href: "/essay/", icon: "fa7-solid:bolt" },
         { label: "我的追番", href: "/anime/", icon: "fa7-solid:tv" },
         { label: "设备", href: "/devices/", icon: "fa7-solid:desktop" },
         { label: "更新日志", href: "/timeline/", icon: "fa7-regular:clock" },

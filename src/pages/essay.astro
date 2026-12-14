@@ -1,0 +1,807 @@
+---
+/**
+ * 即刻短文页 — /essay/
+ * 仿照 hexo-theme-anzhiyu 即刻短文（author-content 横幅 + #bber 三列卡片 + Twikoo 一键引用评论）
+ * 数据源：优先 content/blog/essay.yml，回退 src/data/essay.yml
+ */
+import { Icon } from "astro-icon/components";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import TwikooComments from "../components/blog/TwikooComments.astro";
+import {
+  loadEssayData,
+  formatEssayDate,
+  formatLinkLabel,
+  getEssayQuoteText,
+} from "../utils/essay";
+import { isExternalUrl, toExternalRedirect } from "../utils/external-links";
+
+const essayData = loadEssayData();
+const totalCount = essayData.essayList.length;
+const hasOverflow = totalCount > essayData.limit;
+
+interface TextSegment {
+  type: "text" | "link";
+  value: string;
+  href?: string;
+  external?: boolean;
+}
+
+function splitTextWithLinks(text: string): TextSegment[] {
+  if (!text) return [];
+  const urlRegex = /(https?:\/\/[^\s<>"'）)\]]+)/g;
+  const segments: TextSegment[] = [];
+  let lastIndex = 0;
+
+  for (const match of text.matchAll(urlRegex)) {
+    const start = match.index ?? 0;
+    const rawUrl = match[0];
+    if (start > lastIndex) {
+      segments.push({ type: "text", value: text.slice(lastIndex, start) });
+    }
+    const external = isExternalUrl(rawUrl);
+    segments.push({
+      type: "link",
+      value: rawUrl,
+      href: external ? toExternalRedirect(rawUrl) : rawUrl,
+      external,
+    });
+    lastIndex = start + rawUrl.length;
+  }
+
+  if (lastIndex < text.length) {
+    segments.push({ type: "text", value: text.slice(lastIndex) });
+  }
+  return segments;
+}
+
+const buttonIsExternal = isExternalUrl(essayData.buttonLink);
+const buttonHref = buttonIsExternal
+  ? toExternalRedirect(essayData.buttonLink)
+  : essayData.buttonLink;
+---
+
+<BaseLayout title={essayData.title} description={essayData.subTitle}>
+  <section class="section">
+    <div class="page-container">
+      <div class="page-surface">
+        {/* ── 顶部横幅卡（仿 AnZhiYu author-content） ── */}
+        <header
+          class:list={[
+            "essay-banner",
+            { "essay-banner--has-bg": Boolean(essayData.topBackground) },
+          ]}
+          style={essayData.topBackground
+            ? `--essay-banner-bg: url("${essayData.topBackground}")`
+            : undefined}
+        >
+          <div class="essay-banner__inner">
+            <div class="essay-banner__top">
+              <span class="essay-banner__eyebrow">
+                <Icon name="fa7-solid:bolt" class="essay-banner__eyebrow-icon" />
+                {essayData.title}
+              </span>
+              <h1 class="essay-banner__title">{essayData.subTitle}</h1>
+            </div>
+
+            <div class="essay-banner__bottom">
+              <p class="essay-banner__tips">
+                <span>{essayData.tips}</span>
+                {totalCount > 0 && (
+                  <span class="essay-banner__count">共 {totalCount} 条</span>
+                )}
+              </p>
+
+              {essayData.buttonText && essayData.buttonLink && (
+                <a
+                  href={buttonHref}
+                  target={buttonIsExternal ? "_blank" : undefined}
+                  rel={buttonIsExternal ? "noopener noreferrer" : undefined}
+                  class="essay-banner__btn"
+                >
+                  <span>{essayData.buttonText}</span>
+                  <Icon name="fa7-solid:circle-arrow-right" class="essay-banner__btn-icon" />
+                </a>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* ── 即刻短文卡片流（#bber） ── */}
+        {totalCount > 0 ? (
+          <div id="bber" class="bber">
+            <ul class="bber__list" id="bber-list">
+              {essayData.essayList.map((item, idx) => {
+                const isHiddenByLimit = idx >= essayData.limit;
+                const segments = splitTextWithLinks(item.content);
+                const imgGridClass =
+                  item.images.length === 1
+                    ? "bber-media--single"
+                    : item.images.length <= 4
+                      ? "bber-media--two"
+                      : "bber-media--three";
+                const linkExternal = item.link ? isExternalUrl(item.link) : false;
+                const linkHref = item.link
+                  ? linkExternal
+                    ? toExternalRedirect(item.link)
+                    : item.link
+                  : undefined;
+                const musicExternal = item.music?.url ? isExternalUrl(item.music.url) : false;
+                const musicHref = item.music?.url
+                  ? musicExternal
+                    ? toExternalRedirect(item.music.url)
+                    : item.music.url
+                  : undefined;
+                const quoteText = getEssayQuoteText(item);
+
+                return (
+                  <li
+                    class:list={["bber-item glass-panel glass-interactive", { "bber-item--overflow": isHiddenByLimit }]}
+                    hidden={isHiddenByLimit || undefined}
+                  >
+                    <div class="bber-content">
+                      {segments.length > 0 && (
+                        <p class="bber-content__text">
+                          {segments.map((seg) =>
+                            seg.type === "link" && seg.href ? (
+                              <a
+                                href={seg.href}
+                                target={seg.external ? "_blank" : undefined}
+                                rel={seg.external ? "noopener noreferrer" : undefined}
+                                class="bber-inline-link"
+                              >
+                                {seg.value}
+                              </a>
+                            ) : (
+                              seg.value
+                            )
+                          )}
+                        </p>
+                      )}
+
+                      {item.images.length > 0 && (
+                        <div class:list={["bber-media", imgGridClass]}>
+                          {item.images.map((src, imgIdx) => (
+                            <figure class="bber-media__tile">
+                              <img
+                                src={src}
+                                alt={`即刻配图 ${imgIdx + 1}`}
+                                loading="lazy"
+                                decoding="async"
+                                referrerpolicy="no-referrer"
+                                data-lightbox
+                              />
+                            </figure>
+                          ))}
+                        </div>
+                      )}
+
+                      {item.videos.length > 0 && (
+                        <div class="bber-videos">
+                          {item.videos.map((src) => (
+                            <video
+                              src={src}
+                              controls
+                              preload="metadata"
+                              playsinline
+                              class="bber-video"
+                            />
+                          ))}
+                        </div>
+                      )}
+
+                      {linkHref && item.link && (
+                        <a
+                          href={linkHref}
+                          target={linkExternal ? "_blank" : undefined}
+                          rel={linkExternal ? "noopener noreferrer" : undefined}
+                          class="bber-link-card"
+                        >
+                          <Icon name="fa7-solid:link" class="bber-link-card__icon" />
+                          <span class="bber-link-card__label">
+                            {formatLinkLabel(item.link, item.linkText)}
+                          </span>
+                          <Icon name="fa7-solid:arrow-up-right-from-square" class="bber-link-card__ext" />
+                        </a>
+                      )}
+
+                      {item.music && (
+                        musicHref ? (
+                          <a
+                            href={musicHref}
+                            target={musicExternal ? "_blank" : undefined}
+                            rel={musicExternal ? "noopener noreferrer" : undefined}
+                            class="bber-music-card"
+                          >
+                            <Icon name="fa7-solid:music" class="bber-music-card__icon" />
+                            <span class="bber-music-card__info">
+                              {item.music.title || "分享一首音乐"}
+                              {item.music.artist ? ` · ${item.music.artist}` : ""}
+                            </span>
+                            <Icon name="fa7-solid:arrow-up-right-from-square" class="bber-link-card__ext" />
+                          </a>
+                        ) : (
+                          <div class="bber-music-card">
+                            <Icon name="fa7-solid:music" class="bber-music-card__icon" />
+                            <span class="bber-music-card__info">
+                              {item.music.title || "分享一首音乐"}
+                              {item.music.artist ? ` · ${item.music.artist}` : ""}
+                            </span>
+                          </div>
+                        )
+                      )}
+                    </div>
+
+                    <footer class="bber-bottom">
+                      <div class="bber-info">
+                        {item.date && (
+                          <span class="bber-meta" title={item.date}>
+                            <Icon name="fa7-regular:clock" class="bber-meta__icon" />
+                            <time datetime={item.isoDate}>{formatEssayDate(item)}</time>
+                          </span>
+                        )}
+                        {item.address && (
+                          <span class="bber-meta">
+                            <Icon name="fa7-solid:location-dot" class="bber-meta__icon" />
+                            <span>{item.address}</span>
+                          </span>
+                        )}
+                        {item.from && (
+                          <span class="bber-meta bber-meta--tag">
+                            <Icon name="fa7-solid:tag" class="bber-meta__icon" />
+                            <span>{item.from}</span>
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        class="bber-reply-btn"
+                        data-essay-quote={quoteText}
+                        title="引用该条短文发表评论"
+                        aria-label="引用该条短文发表评论"
+                      >
+                        <Icon name="fa7-regular:comment-dots" class="bber-reply-btn__icon" />
+                      </button>
+                    </footer>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div class="bber-tips">
+              {hasOverflow ? (
+                <>
+                  <p class="bber-tips__text" id="bber-limit-text">
+                    当前仅展示最近 {essayData.limit} 条短文（共 {totalCount} 条）
+                  </p>
+                  <button type="button" class="bber-expand-btn" id="bber-expand-btn">
+                    展开全部短文
+                  </button>
+                </>
+              ) : (
+                <p class="bber-tips__text">已展示全部 {totalCount} 条即刻短文</p>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div class="bber-empty glass-panel">
+            <p>还没有发布任何即刻短文，快去 <code>essay.yml</code> 写下第一条吧。</p>
+          </div>
+        )}
+
+        {/* ── 底部 Twikoo 评论区 ── */}
+        <TwikooComments />
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  function fillTwikooTextarea(quote: string): boolean {
+    const textarea = document.querySelector<HTMLTextAreaElement>(
+      "#comments .tk-input textarea, #comments textarea",
+    );
+    if (!textarea) return false;
+    const prefix = `> ${quote}\n\n`;
+    textarea.value = prefix;
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    textarea.focus();
+    textarea.setSelectionRange(prefix.length, prefix.length);
+    return true;
+  }
+
+  let pendingObserver: MutationObserver | undefined;
+  let pendingTimeout: number | undefined;
+
+  function clearPendingQuote() {
+    pendingObserver?.disconnect();
+    pendingObserver = undefined;
+    if (pendingTimeout !== undefined) {
+      window.clearTimeout(pendingTimeout);
+      pendingTimeout = undefined;
+    }
+  }
+
+  function handleQuoteComment(quote: string) {
+    clearPendingQuote();
+    const commentsEl = document.getElementById("comments");
+    if (!commentsEl) return;
+
+    commentsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.dispatchEvent(new CustomEvent("dusklight:mount-comments"));
+
+    if (fillTwikooTextarea(quote)) return;
+
+    pendingObserver = new MutationObserver(() => {
+      if (fillTwikooTextarea(quote)) {
+        clearPendingQuote();
+      }
+    });
+    pendingObserver.observe(commentsEl, { childList: true, subtree: true });
+    pendingTimeout = window.setTimeout(clearPendingQuote, 10000);
+  }
+
+  // 模块顶层仅绑定一次事件代理，兼容 ClientRouter 跨页切换
+  document.addEventListener("click", (event) => {
+    const target = event.target as Element | null;
+    if (!target) return;
+
+    const quoteBtn = target.closest<HTMLButtonElement>("[data-essay-quote]");
+    if (quoteBtn) {
+      const quote = quoteBtn.dataset.essayQuote;
+      if (quote) handleQuoteComment(quote);
+      return;
+    }
+
+    const expandBtn = target.closest<HTMLButtonElement>("#bber-expand-btn");
+    if (expandBtn) {
+      document.querySelectorAll<HTMLElement>(".bber-item--overflow").forEach((el) => {
+        el.hidden = false;
+      });
+      expandBtn.hidden = true;
+      const limitText = document.getElementById("bber-limit-text");
+      if (limitText) limitText.textContent = "已展开全部即刻短文";
+    }
+  });
+
+  document.addEventListener("astro:before-swap", clearPendingQuote);
+</script>
+
+<style>
+  /* ── 顶部横幅卡（仿 AnZhiYu author-content） ── */
+  .essay-banner {
+    position: relative;
+    min-height: 240px;
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--glass-border);
+    background:
+      radial-gradient(circle at 12% 20%, oklch(from var(--accent) l c h / 0.24), transparent 55%),
+      radial-gradient(circle at 88% 85%, oklch(from var(--accent-bright) l c h / 0.18), transparent 55%),
+      var(--glass-bg);
+    box-shadow: var(--shadow-md), var(--glass-highlight);
+    overflow: hidden;
+    margin-bottom: var(--space-6);
+    display: flex;
+  }
+
+  .essay-banner--has-bg {
+    background-image:
+      linear-gradient(135deg, oklch(0.12 0.015 var(--hue) / 0.72), oklch(0.16 0.015 var(--hue) / 0.48)),
+      var(--essay-banner-bg);
+    background-size: cover;
+    background-position: center;
+    color: #fff;
+  }
+
+  .essay-banner__inner {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-6);
+    padding: var(--space-8);
+  }
+
+  .essay-banner__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: var(--tracking-wide);
+    color: var(--accent);
+    margin-bottom: var(--space-2);
+  }
+
+  .essay-banner--has-bg .essay-banner__eyebrow {
+    color: oklch(0.92 0.05 var(--hue));
+  }
+
+  .essay-banner__eyebrow-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .essay-banner__title {
+    margin: 0;
+    font-size: var(--text-xl);
+    font-weight: 800;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.25;
+    color: var(--foreground);
+  }
+
+  .essay-banner--has-bg .essay-banner__title {
+    color: #fff;
+  }
+
+  .essay-banner__bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .essay-banner__tips {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--foreground-secondary);
+  }
+
+  .essay-banner--has-bg .essay-banner__tips {
+    color: oklch(0.92 0.01 var(--hue) / 0.88);
+  }
+
+  .essay-banner__count {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: var(--radius-full);
+    background: var(--accent-subtle);
+    color: var(--accent);
+    font-size: var(--text-xs);
+    font-weight: 700;
+  }
+
+  .essay-banner--has-bg .essay-banner__count {
+    background: oklch(1 0 0 / 0.18);
+    color: #fff;
+  }
+
+  .essay-banner__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-full);
+    background: var(--accent);
+    color: #fff;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      transform var(--duration-fast) var(--ease-material),
+      background var(--duration-fast) var(--ease-material),
+      box-shadow var(--duration-fast) var(--ease-material);
+  }
+
+  .essay-banner__btn:hover {
+    color: #fff;
+    background: var(--accent-dim);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .essay-banner__btn-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* ── 短文三列卡片流（#bber） ── */
+  .bber__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    align-items: start;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .bber-item {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+    min-width: 0;
+  }
+
+  .bber-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .bber-content__text {
+    margin: 0;
+    font-size: var(--text-base);
+    line-height: 1.65;
+    color: var(--foreground);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .bber-inline-link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    word-break: break-all;
+  }
+
+  .bber-inline-link:hover {
+    color: var(--accent-bright);
+  }
+
+  /* 配图网格 */
+  .bber-media {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .bber-media--single {
+    grid-template-columns: 1fr;
+  }
+
+  .bber-media--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bber-media--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .bber-media__tile {
+    margin: 0;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .bber-media--single .bber-media__tile img {
+    display: block;
+    width: 100%;
+    max-height: 280px;
+    object-fit: cover;
+  }
+
+  .bber-media--two .bber-media__tile,
+  .bber-media--three .bber-media__tile {
+    aspect-ratio: 1 / 1;
+  }
+
+  .bber-media--two .bber-media__tile img,
+  .bber-media--three .bber-media__tile img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .bber-media__tile img {
+    transition: transform var(--duration-normal) var(--ease-material);
+  }
+
+  .bber-media__tile:hover img {
+    transform: scale(1.03);
+  }
+
+  /* 视频 */
+  .bber-videos {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .bber-video {
+    width: 100%;
+    max-height: 260px;
+    border-radius: var(--radius-md);
+    background: #000;
+  }
+
+  /* 外链与音乐紧凑卡片 */
+  .bber-link-card,
+  .bber-music-card {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    color: var(--foreground-secondary);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      color var(--duration-fast) var(--ease-material),
+      border-color var(--duration-fast) var(--ease-material),
+      background var(--duration-fast) var(--ease-material);
+  }
+
+  a.bber-link-card:hover,
+  a.bber-music-card:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-subtle);
+  }
+
+  .bber-link-card__icon,
+  .bber-music-card__icon {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    color: var(--accent);
+  }
+
+  .bber-link-card__label,
+  .bber-music-card__info {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .bber-link-card__ext {
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+    opacity: 0.7;
+  }
+
+  /* 底部信息栏 */
+  .bber-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-top: var(--space-3);
+    border-top: 1px dashed var(--border-subtle);
+  }
+
+  .bber-info {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .bber-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--foreground-muted);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+  }
+
+  .bber-meta--tag {
+    color: var(--accent);
+    background: var(--accent-subtle);
+  }
+
+  .bber-meta__icon {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+  }
+
+  .bber-reply-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--foreground-muted);
+    cursor: pointer;
+    transition:
+      color var(--duration-fast) var(--ease-material),
+      background var(--duration-fast) var(--ease-material),
+      border-color var(--duration-fast) var(--ease-material);
+  }
+
+  .bber-reply-btn:hover {
+    color: var(--accent);
+    background: var(--accent-subtle);
+    border-color: oklch(from var(--accent) l c h / 0.28);
+  }
+
+  .bber-reply-btn__icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  /* 底部提示与展开按钮 */
+  .bber-tips {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+    text-align: center;
+  }
+
+  .bber-tips__text {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--foreground-muted);
+  }
+
+  .bber-expand-btn {
+    padding: var(--space-2) var(--space-5);
+    border-radius: var(--radius-full);
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    color: var(--foreground);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      border-color var(--duration-fast) var(--ease-material),
+      color var(--duration-fast) var(--ease-material),
+      box-shadow var(--duration-fast) var(--ease-material);
+  }
+
+  .bber-expand-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: var(--glass-hover-shadow);
+  }
+
+  .bber-empty {
+    padding: var(--space-10);
+    text-align: center;
+    color: var(--foreground-secondary);
+  }
+
+  @media (max-width: 1024px) {
+    .bber__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .essay-banner {
+      min-height: 200px;
+    }
+
+    .essay-banner__inner {
+      padding: var(--space-6);
+    }
+
+    .bber__list {
+      grid-template-columns: 1fr;
+    }
+
+    .bber-item {
+      padding: var(--space-4);
+    }
+  }
+</style>

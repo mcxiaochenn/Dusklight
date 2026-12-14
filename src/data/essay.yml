@@ -1,0 +1,31 @@
+# 即刻短文配置与数据（兼容 hexo-theme-anzhiyu 格式）
+# 若私有内容仓库中存在 content/blog/essay.yml，构建时将自动优先读取该文件。
+
+title: 即刻短文
+subTitle: 随时随地，分享生活与灵感。
+tips: 记录当下的碎片想法
+buttonText: 关于我
+buttonLink: /about/
+limit: 30
+home_essay: true
+top_background: ""
+
+essay_list:
+  - content: |
+      给 Dusklight 加上了仿 AnZhiYu 风格的即刻短文页面，以后日常碎碎念、折腾记录和随手拍都放在这里。
+    date: 2026/12/14 13:00:00
+    from: 辰渊尘
+    address: 浙江
+    link: https://blog.mcxiaochen.top/about/
+
+  - content: |
+      液态毛玻璃配寒蝉全圆体，深浅色模式切换起来舒服多了。
+      写短文只需要维护一份 essay.yml，轻量又直观。
+    date: 2026/12/12 21:30:00
+    from: Dusklight
+    address: 杭州
+
+  - content: 冬天最适合泡一杯热茶，慢慢折腾博客和手头的数码小玩意。
+    date: 2026/12/08 19:15:00
+    from: 日常
+    address: 浙江
