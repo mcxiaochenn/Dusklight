@@ -5,6 +5,7 @@
  */
 import { Icon } from "astro-icon/components";
 import { siteConfig } from "@/config";
+import { toExternalRedirect } from "@/utils/external-links";
 
 const hostname = new URL(siteConfig.site).hostname;
 ---
@@ -15,7 +16,7 @@ const hostname = new URL(siteConfig.site).hostname;
     <span class="boring-bay__title">无聊湾</span>
   </div>
   <a
-    href="https://boringbay.com"
+    href={toExternalRedirect("https://boringbay.com")}
     target="_blank"
     rel="noopener noreferrer"
     class="boring-bay__link"

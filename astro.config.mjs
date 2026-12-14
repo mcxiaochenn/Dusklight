@@ -110,7 +110,12 @@ export default defineConfig({
 			},
 		}),
 		mdx(),
-		sitemap(),
+		sitemap({
+			filter: (page) => {
+				const { pathname } = new URL(page);
+				return !/^\/(?:go|comments|log|equipment|404|posts\/p562369c9)(?:\/|$)/.test(pathname);
+			},
+		}),
 		icons(),
 		svelte(),
 	],

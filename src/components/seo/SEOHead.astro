@@ -18,6 +18,8 @@ interface Props {
     tags: string[];
   };
   robots?: string;
+  prevUrl?: string;
+  nextUrl?: string;
 }
 
 const {
@@ -26,12 +28,16 @@ const {
   image = seoConfig.defaults.image,
   article,
   robots,
+  prevUrl,
+  nextUrl,
 } = Astro.props;
 
 const pageTitle = title ? `${title} | ${siteConfig.title}` : siteConfig.title;
 
 const canonicalPath = Astro.url.pathname === "/404/" ? "/404.html" : Astro.url.pathname;
 const canonicalURL = new URL(canonicalPath, Astro.site);
+const prevHref = prevUrl ? new URL(prevUrl, Astro.site).href : undefined;
+const nextHref = nextUrl ? new URL(nextUrl, Astro.site).href : undefined;
 const imageURL = image ? new URL(image, Astro.site).href : undefined;
 ---
 
@@ -41,6 +47,8 @@ const imageURL = image ? new URL(image, Astro.site).href : undefined;
 <title>{pageTitle}</title>
 <meta name="description" content={description} />
 <link rel="canonical" href={canonicalURL} />
+{prevHref && <link rel="prev" href={prevHref} />}
+{nextHref && <link rel="next" href={nextHref} />}
 <meta name="author" content={siteConfig.author} />
 {robots && <meta name="robots" content={robots} />}
 

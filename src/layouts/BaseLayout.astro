@@ -22,15 +22,31 @@ interface Props {
   description?: string;
   image?: string;
   robots?: string;
+  prevUrl?: string;
+  nextUrl?: string;
+  article?: {
+    publishedTime: string;
+    modifiedTime?: string;
+    authors: string[];
+    tags: string[];
+  };
 }
 
-const { title, description, image, robots } = Astro.props;
+const { title, description, image, robots, prevUrl, nextUrl, article } = Astro.props;
 ---
 
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <SEOHead title={title} description={description} image={image} robots={robots} />
+    <SEOHead
+      title={title}
+      description={description}
+      image={image}
+      robots={robots}
+      prevUrl={prevUrl}
+      nextUrl={nextUrl}
+      article={article}
+    />
     <AntiMirror />
     <ClientRouter />
     {siteConfig.features.analytics && (

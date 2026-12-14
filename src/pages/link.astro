@@ -7,6 +7,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import TwikooComments from "../components/blog/TwikooComments.astro";
 import { friendsData, siteInfo } from "@/data/friends";
 import { siteConfig } from "@/config";
+import { toExternalRedirect } from "@/utils/external-links";
 
 const groupOrder = ["技术", "生活", "企业"] as const;
 
@@ -172,7 +173,7 @@ function normalizeFriendLink(value: string): string {
             <div class="friend-grid">
               {list.map((f) => (
                 <a
-                  href={f.siteurl}
+                  href={toExternalRedirect(f.siteurl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   class="friend-card glass-card"

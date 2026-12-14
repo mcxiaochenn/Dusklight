@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { Icon } from "astro-icon/components";
+import { toExternalRedirect } from "@/utils/external-links";
 
 interface AnimeItem {
   title: string;
@@ -79,7 +80,7 @@ const groups = (
           </h2>
           <div class="anime__grid">
             {g.list.map((a) => (
-              <a href={a.link} target="_blank" rel="noopener noreferrer" class="anime-card" title={a.title}>
+              <a href={toExternalRedirect(a.link)} target="_blank" rel="noopener noreferrer" class="anime-card" title={a.title}>
                 <div class="anime-card__cover">
                   {a.cover && (
                     <img src={a.cover} alt={a.title} loading="lazy" decoding="async" referrerpolicy="no-referrer" />

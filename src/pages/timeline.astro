@@ -8,6 +8,7 @@ import TwikooComments from "../components/blog/TwikooComments.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { siteConfig } from "@/config";
 import { Icon } from "astro-icon/components";
+import { toExternalRedirect } from "@/utils/external-links";
 
 interface Commit {
   hash: string;
@@ -78,7 +79,7 @@ function commitType(subject: string): string {
                   <span class="tl__date">{c.date}</span>
                   <span class="tl__subject">{c.subject}</span>
                   <a
-                    href={`${REPO_URL}/commit/${c.hash}`}
+                    href={toExternalRedirect(`${REPO_URL}/commit/${c.hash}`)}
                     target="_blank"
                     rel="noopener noreferrer"
                     class="tl__hash"

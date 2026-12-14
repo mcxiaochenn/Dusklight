@@ -428,6 +428,50 @@
 </style>
 
 <script>
+  import { siteConfig } from "../../config/site";
+
+  function encodeBase64Url(value: string): string {
+    const bytes = new TextEncoder().encode(value);
+    let binary = "";
+    for (const b of bytes) binary += String.fromCharCode(b);
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  /* ── 全站外链二次提醒全局兜底（覆盖动态渲染的评论区、朋友圈及静态漏网外链） ── */
+  if (siteConfig.externalRedirect.enabled) {
+    document.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (location.pathname === "/go/" || location.pathname === "/go") return;
+
+      const target = event.target instanceof Element ? event.target : null;
+      const anchor = target?.closest<HTMLAnchorElement>("a[href]");
+      if (!anchor || anchor.hasAttribute("download")) return;
+      if (anchor.closest("[data-no-redirect]")) return;
+
+      const rawHref = anchor.getAttribute("href")?.trim();
+      if (!rawHref || /^(?:#|mailto:|tel:|javascript:|data:)/i.test(rawHref)) return;
+
+      let parsed: URL;
+      try {
+        parsed = new URL(anchor.href);
+      } catch {
+        return;
+      }
+
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return;
+      if (parsed.origin === location.origin) return;
+
+      event.preventDefault();
+      const goUrl = `/go/?url=${encodeURIComponent(encodeBase64Url(parsed.href))}`;
+      if (anchor.target === "_blank") {
+        window.open(goUrl, "_blank", "noopener,noreferrer");
+      } else {
+        window.location.assign(goUrl);
+      }
+    });
+  }
+
   function initLightbox() {
     const lb = document.getElementById("lightbox");
     const lbImg = document.getElementById("lightbox-img") as HTMLImageElement;

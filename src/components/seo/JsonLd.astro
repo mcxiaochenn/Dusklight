@@ -1,7 +1,7 @@
 ---
 /**
  * JSON-LD 结构化数据组件
- * 提升搜索引擎理解
+ * 提升搜索引擎理解（支持 WebSite、BlogPosting 与文章面包屑 BreadcrumbList）
  */
 import { siteConfig } from "../../config/site";
 import { seoConfig } from "../../config/seo";
@@ -15,52 +15,95 @@ interface Props {
   datePublished?: string;
   dateModified?: string;
   author?: string;
+  category?: string;
+  tags?: string[];
 }
 
 const props = Astro.props;
+const resolvedImage = props.image
+  ? new URL(props.image, Astro.site).href
+  : new URL(seoConfig.defaults.image, Astro.site).href;
 
-const schema =
-  props.type === "article"
-    ? {
-        "@context": "https://schema.org",
-        "@type": "BlogPosting",
-        headline: props.title,
-        description: props.description,
-        url: props.url,
-        image: props.image,
-        datePublished: props.datePublished,
-        dateModified: props.dateModified || props.datePublished,
-        author: {
-          "@type": "Person",
-          name: props.author || siteConfig.author,
-        },
-        publisher: {
-          "@type": "Organization",
-          name: siteConfig.title,
-          url: siteConfig.site,
-          logo: {
-            "@type": "ImageObject",
-            // schema.org 要求绝对 URL；配置里存的是站内相对路径
-            url: new URL(seoConfig.jsonLd.organization.logo, Astro.site).href,
-          },
-        },
-        mainEntityOfPage: {
-          "@type": "WebPage",
-          "@id": props.url,
-        },
-      }
-    : {
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        name: props.title,
-        description: props.description,
-        url: props.url,
-        publisher: {
-          "@type": "Organization",
-          name: siteConfig.title,
-          url: siteConfig.site,
-        },
-      };
+const schemas: Record<string, unknown>[] = [];
+
+if (props.type === "article") {
+  schemas.push({
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    inLanguage: siteConfig.lang,
+    headline: props.title,
+    description: props.description,
+    url: props.url,
+    image: resolvedImage,
+    datePublished: props.datePublished,
+    dateModified: props.dateModified || props.datePublished,
+    ...(props.category ? { articleSection: props.category } : {}),
+    ...(props.tags?.length ? { keywords: props.tags.join(", ") } : {}),
+    author: {
+      "@type": "Person",
+      name: props.author || siteConfig.author,
+      url: siteConfig.site,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: siteConfig.title,
+      url: siteConfig.site,
+      logo: {
+        "@type": "ImageObject",
+        url: new URL(seoConfig.jsonLd.organization.logo, Astro.site).href,
+      },
+    },
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": props.url,
+    },
+  });
+
+  const breadcrumbItems: Array<Record<string, unknown>> = [
+    {
+      "@type": "ListItem",
+      position: 1,
+      name: "首页",
+      item: `${siteConfig.site}/`,
+    },
+  ];
+  if (props.category) {
+    breadcrumbItems.push({
+      "@type": "ListItem",
+      position: 2,
+      name: props.category,
+      item: `${siteConfig.site}/categories/${encodeURIComponent(props.category)}/`,
+    });
+  }
+  breadcrumbItems.push({
+    "@type": "ListItem",
+    position: breadcrumbItems.length + 1,
+    name: props.title,
+    item: props.url,
+  });
+
+  schemas.push({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: breadcrumbItems,
+  });
+} else {
+  schemas.push({
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    inLanguage: siteConfig.lang,
+    name: props.title,
+    description: props.description,
+    url: props.url,
+    publisher: {
+      "@type": "Organization",
+      name: siteConfig.title,
+      url: siteConfig.site,
+    },
+  });
+}
 ---
 
-<script type="application/ld+json" set:html={JSON.stringify(schema)} />
+{schemas.map((schema) => (
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+))}

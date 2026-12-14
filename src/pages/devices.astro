@@ -5,6 +5,7 @@
 import TwikooComments from "../components/blog/TwikooComments.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { devicesData } from "@/data/devices";
+import { toExternalRedirect } from "@/utils/external-links";
 
 const groups = Object.entries(devicesData).filter(([, list]) => list && list.length > 0);
 ---
@@ -24,7 +25,7 @@ const groups = Object.entries(devicesData).filter(([, list]) => list && list.len
           <div class="devices__grid">
             {list.map((d) => (
               <a
-                href={d.link}
+                href={toExternalRedirect(d.link)}
                 target="_blank"
                 rel="noopener noreferrer"
                 class="device-card"

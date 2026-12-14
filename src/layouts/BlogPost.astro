@@ -15,6 +15,7 @@ import Sidebar from "../components/sidebar/Sidebar.astro";
 import type { SidebarStats } from "../components/sidebar/Sidebar.astro";
 import { Icon } from "astro-icon/components";
 import { commentConfig } from "../config/comment";
+import { siteConfig } from "../config/site";
 
 import "../styles/expressive-code.css";
 import "../styles/encrypted-content.css";
@@ -76,7 +77,17 @@ const commentsEnabled = showComment && commentConfig.enabled;
 const hasToc = showToc && !isEncrypted && headings.some((h) => h.depth >= 2 && h.depth <= 4);
 ---
 
-<BaseLayout title={title} description={description} image={cover}>
+<BaseLayout
+  title={title}
+  description={description}
+  image={cover}
+  article={{
+    publishedTime: date.toISOString(),
+    modifiedTime: displayUpdated.toISOString(),
+    authors: [author || siteConfig.author],
+    tags: tags ?? [],
+  }}
+>
   <JsonLd
     type="article"
     title={title}
@@ -86,6 +97,8 @@ const hasToc = showToc && !isEncrypted && headings.some((h) => h.depth >= 2 && h
     datePublished={date.toISOString()}
     dateModified={displayUpdated.toISOString()}
     author={author}
+    category={category}
+    tags={tags}
   />
 
   <div class="article-page" data-pagefind-body={!isEncrypted ? true : undefined}>

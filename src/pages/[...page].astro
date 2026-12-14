@@ -21,6 +21,7 @@ import { getPostSlug, getPostUrl } from "../utils/abbrlink";
 import HomeHero from "../components/home/HomeHero.svelte";
 import EssayBar from "../components/home/EssayBar.astro";
 import type { EssayBarItem } from "../components/home/EssayBar.astro";
+import JsonLd from "../components/seo/JsonLd.astro";
 import { loadEssayData, getEssayPreviewText, formatEssayDate } from "../utils/essay";
 
 type BlogPost = CollectionEntry<"blog">;
@@ -153,6 +154,11 @@ const {
 } = Astro.props as unknown as HomeProps;
 const baseUrl = "/";
 const isFirstPage = page.currentPage === 1;
+const pageTitle = isFirstPage ? undefined : `第 ${page.currentPage} 页`;
+const pageDescription = isFirstPage
+  ? siteConfig.description
+  : `${siteConfig.title}文章列表第 ${page.currentPage} 页（共 ${page.lastPage} 页）。${siteConfig.description}`;
+const siteRootUrl = `${siteConfig.site}/`;
 
 // 将技能列表两两配对用于斜向滚动图标墙，并复制一份以实现 -50% 无缝循环
 const skillPairs: Array<[typeof skillsData[number], typeof skillsData[number]]> = [];
@@ -164,7 +170,20 @@ for (let i = 0; i < skillsData.length; i += 2) {
 const marqueePairs = [...skillPairs, ...skillPairs];
 ---
 
-<BaseLayout>
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  prevUrl={page.url.prev}
+  nextUrl={page.url.next}
+>
+  {isFirstPage && (
+    <JsonLd
+      type="website"
+      title={siteConfig.title}
+      description={siteConfig.description}
+      url={siteRootUrl}
+    />
+  )}
   <section class="posts">
     {/* ── 首页顶部即刻短文轮播条（仿 AnZhiYu #bbTimeList，置于 #home-top 正上方） ── */}
     {isFirstPage && homeEssayEnabled && homeEssays.length > 0 && (
@@ -240,18 +259,25 @@ const marqueePairs = [...skillPairs, ...skillPairs];
             </div>
           ))}
         </div>
-
-        <Pagination
-          currentPage={page.currentPage}
-          lastPage={page.lastPage}
-          prevUrl={page.url.prev}
-          nextUrl={page.url.next}
-          baseUrl={baseUrl}
-        />
       </div>
 
       <Sidebar stats={stats} />
     </div>
+
+    {/* 分页条置于 .home-grid 之外，保证右侧粘性侧栏滑到底部时与左侧末篇文章卡片底边严格对齐 */}
+    {page.lastPage > 1 && (
+      <div class="home-pagination">
+        <div class="home-pagination__main">
+          <Pagination
+            currentPage={page.currentPage}
+            lastPage={page.lastPage}
+            prevUrl={page.url.prev}
+            nextUrl={page.url.next}
+            baseUrl={baseUrl}
+          />
+        </div>
+      </div>
+    )}
   </section>
 </BaseLayout>
 
@@ -583,6 +609,19 @@ const marqueePairs = [...skillPairs, ...skillPairs];
     align-items: stretch;
   }
 
+  .home-pagination {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: var(--space-8);
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: 0 var(--space-4);
+  }
+
+  .home-pagination__main {
+    min-width: 0;
+  }
+
   /* flex-wrap 双列布局，配合 PostCard 的响应式断点 */
   .posts__list {
     display: flex;
@@ -615,7 +654,8 @@ const marqueePairs = [...skillPairs, ...skillPairs];
 
   @media (max-width: 960px) {
     /* 窄屏：侧栏堆到文章流下方 */
-    .home-grid {
+    .home-grid,
+    .home-pagination {
       grid-template-columns: minmax(0, 1fr);
     }
   }

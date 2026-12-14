@@ -3,6 +3,7 @@ import SharePoster from "./SharePoster.svelte";
 import { siteConfig } from "../../config/site";
 import { profileConfig } from "../../config/profile";
 import { getPostHistory } from "../../utils/post-history";
+import { toExternalRedirect } from "../../utils/external-links";
 
 interface Props {
   title: string;
@@ -64,7 +65,7 @@ const avatarUrl = new URL(profileConfig.avatar, Astro.site).href;
             <div><dt>作者</dt><dd>{author || siteConfig.author}</dd></div>
             <div><dt>发布于</dt><dd>{formatDate(date)}</dd></div>
             {updated && <div><dt>更新于</dt><dd>{formatDate(updated)}</dd></div>}
-            <div><dt>许可协议</dt><dd><a href={resolvedLicense.url} target="_blank" rel="license noopener noreferrer">{resolvedLicense.name}</a></dd></div>
+            <div><dt>许可协议</dt><dd><a href={toExternalRedirect(resolvedLicense.url)} target="_blank" rel="license noopener noreferrer">{resolvedLicense.name}</a></dd></div>
           </dl>
 
           <details class="license-card__history">
@@ -75,7 +76,7 @@ const avatarUrl = new URL(profileConfig.avatar, Astro.site).href;
                   <li>
                     <time datetime={commit.date}>{commit.date}</time>
                     {siteConfig.contentRepoPublicUrl ? (
-                      <a class="commit-hash" href={`${siteConfig.contentRepoPublicUrl}/commit/${commit.hash}`} target="_blank" rel="noopener noreferrer">{commit.hash}</a>
+                      <a class="commit-hash" href={toExternalRedirect(`${siteConfig.contentRepoPublicUrl}/commit/${commit.hash}`)} target="_blank" rel="noopener noreferrer">{commit.hash}</a>
                     ) : <code class="commit-hash">{commit.hash}</code>}
                     <span>{commit.subject}</span>
                   </li>

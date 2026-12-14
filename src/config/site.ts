@@ -5,7 +5,7 @@ export const siteConfig = {
   // 站点信息
   title: "辰渊尘の博客",
   subtitle: "辰渊尘 的个人博客",
-  description: "分享技术、生活与思考",
+  description: "辰渊尘的个人博客，分享安卓搞机、Linux 运维、前端开发折腾记录、数码体验与日常生活思考。",
   site: "https://blog.mcxiaochen.top",
   lang: "zh-CN",
   author: "辰渊尘",
