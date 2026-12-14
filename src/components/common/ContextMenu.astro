@@ -1,0 +1,396 @@
+---
+/**
+ * 仿 AnZhiYu 页面右键菜单（#rightMenu）
+ * - 液态毛玻璃浮层（复用 --glass-dropdown-bg + --glass-blur-md + --radius-lg）
+ * - 顶部 4 键快捷栏：后退 / 前进 / 刷新 / 回到顶部
+ * - 动态上下文区：选中文本 / 链接 / 图片
+ * - 通用操作区：随便逛逛 / 复制本页链接 / 切换昼夜模式 / 切回原生右键
+ * - 输入框内右键或按住 Ctrl + 右键自动放行浏览器原生菜单
+ */
+import { getCollection } from "astro:content";
+import { Icon } from "astro-icon/components";
+import { getPostUrl } from "@/utils/abbrlink";
+
+const allPosts = (await getCollection("blog")).filter((p) => !p.data.draft);
+const randomUrls = allPosts.map((p) => getPostUrl(p));
+---
+
+<div
+  id="right-menu"
+  class="right-menu"
+  role="menu"
+  aria-label="页面快捷菜单"
+  data-random-urls={JSON.stringify(randomUrls)}
+  hidden
+>
+  {/* 顶部 4 键快捷栏 */}
+  <div class="right-menu__group right-menu__bar">
+    <button type="button" class="right-menu__icon-btn" data-rm-action="back" title="后退" aria-label="后退">
+      <Icon name="fa7-solid:arrow-left" />
+    </button>
+    <button type="button" class="right-menu__icon-btn" data-rm-action="forward" title="前进" aria-label="前进">
+      <Icon name="fa7-solid:arrow-right" />
+    </button>
+    <button type="button" class="right-menu__icon-btn" data-rm-action="reload" title="刷新页面" aria-label="刷新页面">
+      <Icon name="fa7-solid:rotate-right" />
+    </button>
+    <button type="button" class="right-menu__icon-btn" data-rm-action="top" title="回到顶部" aria-label="回到顶部">
+      <Icon name="fa7-solid:arrow-up" />
+    </button>
+  </div>
+
+  {/* 动态上下文区 */}
+  <div class="right-menu__group right-menu__ctx" id="rm-ctx-group" hidden>
+    <button type="button" class="right-menu__item" data-rm-action="copy-text" data-rm-ctx="text" hidden>
+      <Icon name="fa7-regular:copy" class="right-menu__item-icon" />
+      <span>复制选中文本</span>
+    </button>
+    <button type="button" class="right-menu__item" data-rm-action="search-text" data-rm-ctx="text" hidden>
+      <Icon name="fa7-solid:magnifying-glass" class="right-menu__item-icon" />
+      <span>搜索选中内容</span>
+    </button>
+    <button type="button" class="right-menu__item" data-rm-action="open-link" data-rm-ctx="link" hidden>
+      <Icon name="fa7-solid:arrow-up-right-from-square" class="right-menu__item-icon" />
+      <span>新标签页打开</span>
+    </button>
+    <button type="button" class="right-menu__item" data-rm-action="copy-link" data-rm-ctx="link" hidden>
+      <Icon name="fa7-solid:link" class="right-menu__item-icon" />
+      <span>复制链接地址</span>
+    </button>
+    <button type="button" class="right-menu__item" data-rm-action="preview-img" data-rm-ctx="img" hidden>
+      <Icon name="fa7-regular:image" class="right-menu__item-icon" />
+      <span>大图预览</span>
+    </button>
+    <button type="button" class="right-menu__item" data-rm-action="copy-img" data-rm-ctx="img" hidden>
+      <Icon name="fa7-regular:copy" class="right-menu__item-icon" />
+      <span>复制图片地址</span>
+    </button>
+  </div>
+
+  {/* 通用功能区 */}
+  <div class="right-menu__group">
+    <button type="button" class="right-menu__item" data-rm-action="random-post">
+      <Icon name="fa7-solid:paper-plane" class="right-menu__item-icon" />
+      <span>随便逛逛</span>
+    </button>
+    <button type="button" class="right-menu__item" data-rm-action="copy-page">
+      <Icon name="fa7-solid:share-nodes" class="right-menu__item-icon" />
+      <span>复制本页地址</span>
+    </button>
+    <button type="button" class="right-menu__item" data-rm-action="toggle-theme">
+      <Icon name="fa7-solid:circle-half-stroke" class="right-menu__item-icon" />
+      <span>切换昼夜模式</span>
+    </button>
+    <button type="button" class="right-menu__item right-menu__item--muted" data-rm-action="native-menu">
+      <Icon name="fa7-solid:desktop" class="right-menu__item-icon" />
+      <span>使用原生右键</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  let useNativeMenu = false;
+  let activeSelectedText = "";
+  let activeLinkHref = "";
+  let activeImgSrc = "";
+  let activeImgAlt = "";
+
+  function emitToast(title: string, message: string) {
+    window.dispatchEvent(new CustomEvent("dusklight:toast", { detail: { title, message } }));
+  }
+
+  function copyText(value: string, label: string) {
+    if (!value) return;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(value).then(() => {
+        emitToast("复制成功", label);
+      }).catch(() => {
+        emitToast("复制失败", "当前浏览器环境不支持剪贴板写入。");
+      });
+    }
+  }
+
+  function hideMenu() {
+    const menu = document.getElementById("right-menu");
+    if (!menu || menu.hidden) return;
+    menu.classList.remove("right-menu--open");
+    menu.hidden = true;
+  }
+
+  function isEditableTarget(el: Element | null): boolean {
+    if (!el) return false;
+    return Boolean(el.closest("input, textarea, select, [contenteditable='true'], [contenteditable='']"));
+  }
+
+  function showMenu(event: MouseEvent) {
+    const menu = document.getElementById("right-menu");
+    if (!menu) return;
+
+    const target = event.target instanceof Element ? event.target : null;
+    activeSelectedText = window.getSelection()?.toString().trim() || "";
+    const linkEl = target?.closest<HTMLAnchorElement>("a[href]");
+    activeLinkHref = linkEl?.href || "";
+    const imgEl = target?.closest<HTMLImageElement>("img[src]");
+    activeImgSrc = imgEl?.currentSrc || imgEl?.src || "";
+    activeImgAlt = imgEl?.alt || "";
+
+    const hasText = activeSelectedText.length > 0;
+    const hasLink = activeLinkHref.length > 0;
+    const hasImg = activeImgSrc.length > 0;
+
+    menu.querySelectorAll<HTMLElement>("[data-rm-ctx]").forEach((btn) => {
+      const ctx = btn.dataset.rmCtx;
+      btn.hidden = !(
+        (ctx === "text" && hasText) ||
+        (ctx === "link" && hasLink) ||
+        (ctx === "img" && hasImg)
+      );
+    });
+
+    const ctxGroup = document.getElementById("rm-ctx-group");
+    if (ctxGroup) ctxGroup.hidden = !(hasText || hasLink || hasImg);
+
+    menu.hidden = false;
+    menu.style.left = "0px";
+    menu.style.top = "0px";
+
+    const rect = menu.getBoundingClientRect();
+    const margin = 12;
+    let x = event.clientX;
+    let y = event.clientY;
+    if (x + rect.width + margin > window.innerWidth) {
+      x = Math.max(margin, window.innerWidth - rect.width - margin);
+    }
+    if (y + rect.height + margin > window.innerHeight) {
+      y = Math.max(margin, window.innerHeight - rect.height - margin);
+    }
+
+    menu.style.left = `${x}px`;
+    menu.style.top = `${y}px`;
+    requestAnimationFrame(() => menu.classList.add("right-menu--open"));
+  }
+
+  // 模块顶层仅绑定一次事件监听，兼容 ClientRouter 换页
+  document.addEventListener("contextmenu", (event) => {
+    if (useNativeMenu || event.ctrlKey || event.metaKey) return;
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (isEditableTarget(target)) return;
+    if (target?.closest("#right-menu")) {
+      event.preventDefault();
+      return;
+    }
+
+    event.preventDefault();
+    showMenu(event);
+  });
+
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const actionBtn = target?.closest<HTMLButtonElement>("[data-rm-action]");
+    if (!actionBtn) {
+      if (!target?.closest("#right-menu")) hideMenu();
+      return;
+    }
+
+    const action = actionBtn.dataset.rmAction;
+    const menu = document.getElementById("right-menu");
+    hideMenu();
+
+    switch (action) {
+      case "back":
+        history.back();
+        break;
+      case "forward":
+        history.forward();
+        break;
+      case "reload":
+        location.reload();
+        break;
+      case "top":
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        break;
+      case "copy-text":
+        copyText(activeSelectedText, "已复制选中的文本内容。");
+        break;
+      case "search-text":
+        if (activeSelectedText) {
+          window.open(
+            `https://www.bing.com/search?q=${encodeURIComponent(activeSelectedText)}`,
+            "_blank",
+            "noopener,noreferrer",
+          );
+        }
+        break;
+      case "open-link":
+        if (activeLinkHref) window.open(activeLinkHref, "_blank", "noopener,noreferrer");
+        break;
+      case "copy-link":
+        copyText(activeLinkHref, "已复制链接地址。");
+        break;
+      case "preview-img": {
+        const lb = document.getElementById("lightbox");
+        const lbImg = document.getElementById("lightbox-img") as HTMLImageElement | null;
+        if (lb && lbImg && activeImgSrc) {
+          lbImg.src = activeImgSrc;
+          lbImg.alt = activeImgAlt;
+          lb.hidden = false;
+          requestAnimationFrame(() => lb.classList.add("lightbox--open"));
+        }
+        break;
+      }
+      case "copy-img":
+        copyText(activeImgSrc, "已复制图片地址。");
+        break;
+      case "random-post": {
+        try {
+          const urls: string[] = JSON.parse(menu?.dataset.randomUrls || "[]");
+          const candidates = urls.filter((u) => u !== location.pathname);
+          const pool = candidates.length ? candidates : urls;
+          const next = pool[Math.floor(Math.random() * pool.length)];
+          if (next) window.location.assign(next);
+        } catch {
+          // ignore
+        }
+        break;
+      }
+      case "copy-page":
+        copyText(location.href, "已复制当前页面地址，快去分享吧~");
+        break;
+      case "toggle-theme": {
+        const toggleBtn = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
+        toggleBtn?.click();
+        break;
+      }
+      case "native-menu":
+        useNativeMenu = true;
+        emitToast("已切换为原生右键", "刷新页面后可恢复博客右键菜单；平时也可按住 Ctrl + 右键唤出原生菜单。");
+        break;
+    }
+  });
+
+  window.addEventListener("scroll", hideMenu, { passive: true });
+  window.addEventListener("resize", hideMenu, { passive: true });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideMenu();
+  });
+  document.addEventListener("astro:before-swap", hideMenu);
+</script>
+
+<style>
+  .right-menu {
+    position: fixed;
+    z-index: 300;
+    width: 196px;
+    padding: 6px;
+    border-radius: var(--radius-lg);
+    background: var(--glass-dropdown-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(var(--glass-saturation)) brightness(var(--glass-brightness));
+    backdrop-filter: blur(var(--glass-blur-md)) saturate(var(--glass-saturation)) brightness(var(--glass-brightness));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-lg), var(--glass-highlight);
+    opacity: 0;
+    transform: scale(0.95);
+    transform-origin: top left;
+    transition:
+      opacity var(--duration-instant) var(--ease-material),
+      transform var(--duration-instant) var(--ease-decelerate);
+    user-select: none;
+  }
+
+  .right-menu[hidden] {
+    display: none;
+  }
+
+  .right-menu--open {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .right-menu__group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .right-menu__group[hidden] {
+    display: none;
+  }
+
+  .right-menu__group + .right-menu__group {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border-subtle);
+  }
+
+  .right-menu__bar {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .right-menu__icon-btn {
+    flex: 1;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--foreground-secondary);
+    cursor: pointer;
+    transition:
+      background var(--duration-instant) var(--ease-material),
+      color var(--duration-instant) var(--ease-material);
+  }
+
+  .right-menu__icon-btn:hover {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .right-menu__icon-btn :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+
+  .right-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--foreground);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background var(--duration-instant) var(--ease-material),
+      color var(--duration-instant) var(--ease-material);
+  }
+
+  .right-menu__item[hidden] {
+    display: none;
+  }
+
+  .right-menu__item:hover {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .right-menu__item--muted {
+    color: var(--foreground-secondary);
+  }
+
+  .right-menu__item-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
+</style>

@@ -133,12 +133,12 @@ const hasToc = showToc && !isEncrypted && headings.some((h) => h.depth >= 2 && h
           <div class="post-hero__meta-row">
             <span class="post-hero__badge">
               <Icon name="fa7-solid:calendar-days" class="post-hero__badge-icon" />
-              发布于 <time datetime={date.toISOString()}><FormattedDate date={date} /></time>
+              发布于 <FormattedDate date={date} />
             </span>
             {updated && (
               <span class="post-hero__badge">
                 <Icon name="fa7-solid:pencil" class="post-hero__badge-icon" />
-                更新于 <time datetime={updated.toISOString()}><FormattedDate date={updated} /></time>
+                更新于 <FormattedDate date={updated} />
               </span>
             )}
             {wordCount && (

@@ -12,6 +12,15 @@
   <img id="lightbox-img" class="lightbox__img" alt="" />
 </div>
 
+{/* ── 全局右上角毛玻璃提示条（F12 版权协议提醒 / 右键复制反馈） ── */}
+<div id="site-notice-toast" class="site-notice-toast" role="status" aria-live="polite" hidden>
+  <div class="site-notice-toast__head">
+    <strong class="site-notice-toast__title" id="site-notice-title">提示</strong>
+    <button type="button" class="site-notice-toast__close" id="site-notice-close" aria-label="关闭提示">✕</button>
+  </div>
+  <p class="site-notice-toast__msg" id="site-notice-msg"></p>
+</div>
+
 {/* ── 1280px 版心参考线（调试开关开启时显示） ── */}
 <div id="dev-grid-overlay" class="dev-grid-overlay" aria-hidden="true" hidden>
   <div class="dev-grid-overlay__bounds">
@@ -121,6 +130,66 @@
   }
 
   .lightbox--open .lightbox__img { transform: scale(1); }
+
+  /* ── 全局右上角毛玻璃提示条 ── */
+  .site-notice-toast {
+    position: fixed;
+    top: calc(var(--header-height) + var(--space-4));
+    right: var(--space-4);
+    z-index: 320;
+    width: min(340px, calc(100vw - var(--space-8)));
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--glass-dropdown-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(var(--glass-saturation)) brightness(var(--glass-brightness));
+    backdrop-filter: blur(var(--glass-blur-md)) saturate(var(--glass-saturation)) brightness(var(--glass-brightness));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-lg), var(--glass-highlight);
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+    transition:
+      opacity var(--duration-normal) var(--ease-material),
+      transform var(--duration-normal) var(--ease-decelerate);
+  }
+
+  .site-notice-toast[hidden] { display: none; }
+  .site-notice-toast--open { opacity: 1; transform: translateY(0) scale(1); }
+
+  .site-notice-toast__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: 4px;
+  }
+
+  .site-notice-toast__title {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .site-notice-toast__close {
+    border: 0;
+    background: transparent;
+    color: var(--foreground-muted);
+    cursor: pointer;
+    font-size: var(--text-xs);
+    padding: 2px 4px;
+    border-radius: var(--radius-xs);
+  }
+
+  .site-notice-toast__close:hover {
+    color: var(--foreground);
+    background: var(--surface-2);
+  }
+
+  .site-notice-toast__msg {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: 1.55;
+    color: var(--foreground-secondary);
+  }
 
   /* ── 调试模式：毛玻璃高亮与版心尺规 ── */
   :global(html.dev-glass-debug .glass-panel),
@@ -752,6 +821,18 @@
   }
 
   document.addEventListener("keydown", (e) => {
+    if (
+      e.key === "F12" ||
+      ((e.ctrlKey || e.metaKey) && e.shiftKey && ["I", "J", "C", "i", "j", "c"].includes(e.key)) ||
+      (e.metaKey && e.altKey && ["I", "J", "i", "j"].includes(e.key))
+    ) {
+      showSiteNotice(
+        "开发者模式已开启",
+        `扒站或参考代码请遵循 ${siteConfig.postLicense.name} 版权协议哦~`,
+        4500,
+      );
+      return;
+    }
     if (e.key !== "Escape") return;
     closeDevModal();
     const lb = document.getElementById("lightbox");
@@ -760,6 +841,67 @@
       window.setTimeout(() => { lb.hidden = true; }, 300);
     }
   });
+
+  let noticeTimer: number | undefined;
+  let noticeHideTimer: number | undefined;
+
+  function hideSiteNotice() {
+    const toast = document.getElementById("site-notice-toast");
+    if (!toast) return;
+    toast.classList.remove("site-notice-toast--open");
+    if (noticeHideTimer !== undefined) window.clearTimeout(noticeHideTimer);
+    noticeHideTimer = window.setTimeout(() => { toast.hidden = true; }, 260);
+  }
+
+  function showSiteNotice(title: string, message: string, duration = 3200) {
+    const toast = document.getElementById("site-notice-toast");
+    const titleEl = document.getElementById("site-notice-title");
+    const msgEl = document.getElementById("site-notice-msg");
+    if (!toast || !titleEl || !msgEl) return;
+
+    if (noticeTimer !== undefined) window.clearTimeout(noticeTimer);
+    if (noticeHideTimer !== undefined) window.clearTimeout(noticeHideTimer);
+
+    titleEl.textContent = title;
+    msgEl.textContent = message;
+    toast.hidden = false;
+    requestAnimationFrame(() => toast.classList.add("site-notice-toast--open"));
+
+    noticeTimer = window.setTimeout(hideSiteNotice, duration);
+  }
+
+  window.addEventListener("dusklight:toast", (event) => {
+    const detail = (event as CustomEvent<{ title?: string; message?: string; duration?: number }>).detail;
+    if (!detail?.message) return;
+    showSiteNotice(detail.title || "提示", detail.message, detail.duration || 2800);
+  });
+
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("#site-notice-close")) hideSiteNotice();
+  });
+
+  /* ── 控制台欢迎信息与 ASCII 符号字（全会话仅输出一次） ── */
+  const win = window as Window & { __dusklightConsolePrinted?: boolean };
+  if (!win.__dusklightConsolePrinted) {
+    win.__dusklightConsolePrinted = true;
+    const ascii = [
+      "  ____              _    _ _       _     _   ",
+      " |  _ \\ _   _ ___| | _| (_) __ _| |__ | |_ ",
+      " | | | | | | / __| |/ / | |/ _` | '_ \\| __|",
+      " | |_| | |_| \\__ \\   <| | | (_| | | | | |_ ",
+      " |____/ \\__,_|___/_|\\_\\_|_|\\__, |_| |_|\\__|",
+      "                            |___/           ",
+    ].join("\n");
+    console.log(
+      `%c${ascii}\n%c ${siteConfig.title} %c Astro · Dusklight %c ${siteConfig.postLicense.name} \n%c欢迎光临！有志不在年高，无志空活百岁 · ${siteConfig.site}`,
+      "color: #14b8a6; font-family: ui-monospace, monospace; font-weight: 700; line-height: 1.2;",
+      "background: #0f766e; color: #fff; padding: 3px 8px; border-radius: 6px 0 0 6px; font-weight: 700;",
+      "background: #1e293b; color: #e2e8f0; padding: 3px 8px; font-weight: 600;",
+      "background: #0284c7; color: #fff; padding: 3px 8px; border-radius: 0 6px 6px 0; font-weight: 600;",
+      "color: #94a3b8; font-size: 12px; line-height: 2;",
+    );
+  }
 
   function initAll() {
     initLightbox();

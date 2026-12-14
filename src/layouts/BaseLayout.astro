@@ -11,6 +11,7 @@ import ScrollProgress from "../components/common/ScrollProgress.astro";
 import BackToTop from "../components/common/BackToTop.astro";
 import SiteBackdrop from "../components/common/SiteBackdrop.astro";
 import GlobalScripts from "../components/common/GlobalScripts.astro";
+import ContextMenu from "../components/common/ContextMenu.astro";
 import AntiMirror from "../components/common/AntiMirror.astro";
 import SEOHead from "../components/seo/SEOHead.astro";
 import { siteConfig } from "../config/site";
@@ -66,6 +67,7 @@ const { title, description, image, robots, prevUrl, nextUrl, article } = Astro.p
     <Footer />
     <ScrollProgress />
     <BackToTop />
+    <ContextMenu />
     <GlobalScripts />
   </body>
 </html>

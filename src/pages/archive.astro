@@ -4,8 +4,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import BrowseNav from "../components/blog/BrowseNav.astro";
 import BrowsePostList from "../components/blog/BrowsePostList.astro";
 import { groupTopics } from "@/utils/browse";
+import { comparePostsByPublishedDesc } from "@/utils/date";
 import "../styles/browse.css";
-const posts = (await getCollection("blog")).filter((post) => !post.data.draft).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const posts = (await getCollection("blog")).filter((post) => !post.data.draft).sort(comparePostsByPublishedDesc);
 const years = [...new Set(posts.map((post) => post.data.date.getUTCFullYear()))];
 ---
 <BaseLayout title="全部文章" description="所有文章归档">

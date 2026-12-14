@@ -18,14 +18,14 @@ const { date, updated, category, readingTime, wordCount, class: className } = As
 ---
 
 <div class:list={["article-meta", className]}>
-  <time datetime={date.toISOString()} class="article-meta__item">
+  <span class="article-meta__item">
     <Icon name="fa7-solid:calendar-days" class="article-meta__icon" />
     <FormattedDate date={date} />
-  </time>
+  </span>
   {updated && (
     <span class="article-meta__item article-meta__updated">
       <Icon name="fa7-solid:pencil" class="article-meta__icon" />
-      更新于 <time datetime={updated.toISOString()}><FormattedDate date={updated} /></time>
+      更新于 <FormattedDate date={updated} />
     </span>
   )}
   {category && (

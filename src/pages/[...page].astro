@@ -24,6 +24,7 @@ import type { EssayBarItem } from "../components/home/EssayBar.astro";
 import JsonLd from "../components/seo/JsonLd.astro";
 import { loadEssayData, getEssayPreviewText, formatEssayDate } from "../utils/essay";
 import { getLatestCommitIso } from "../utils/site-activity";
+import { comparePostsByPublishedDesc } from "../utils/date";
 
 type BlogPost = CollectionEntry<"blog">;
 
@@ -46,13 +47,13 @@ interface HomeProps {
 }
 
 export const getStaticPaths: GetStaticPaths = async ({ paginate }) => {
-  // 置顶优先，其余按时间倒序
+  // 置顶优先，其余按首次发布时间精确到秒倒序
   const allPosts = (await getCollection("blog"))
     .filter((p) => !p.data.draft)
     .sort(
       (a, b) =>
         (b.data.pinned ? 1 : 0) - (a.data.pinned ? 1 : 0) ||
-        b.data.date.valueOf() - a.data.date.valueOf()
+        comparePostsByPublishedDesc(a, b)
     );
 
   // 分类计数（category-bar 用）
@@ -217,9 +218,8 @@ const marqueePairs = [...skillPairs, ...skillPairs];
             </div>
 
             <button type="button" class="home-top__random-hover" id="btn-home-random" aria-label="随便逛逛，随机访问一篇文章">
-              <Icon name="fa7-solid:paper-plane" class="home-top__random-icon" />
               <span class="home-top__random-text">随便逛逛</span>
-              <Icon name="fa7-solid:arrow-right" class="home-top__random-arrow" />
+              <Icon name="fa7-solid:arrow-right-long" class="home-top__random-arrow" />
             </button>
           </div>
 
@@ -433,31 +433,29 @@ const marqueePairs = [...skillPairs, ...skillPairs];
     filter: drop-shadow(0 2px 4px oklch(0 0 0 / 0.18));
   }
 
-  /* 悬停浮现「随便逛逛」毛玻璃遮罩 */
+  /* 悬停浮现「随便逛逛」毛玻璃遮罩（对齐 AnZhiYu 上下排列超大字体设计） */
   .home-top__random-hover {
     position: absolute;
     inset: 0;
     z-index: 3;
     display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: var(--space-3);
-    padding-left: 3rem;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 3rem;
     border: 0;
-    background: oklch(from var(--accent) l c h / 0.86);
+    background: oklch(from var(--accent) l c h / 0.88);
     -webkit-backdrop-filter: saturate(180%) blur(15px);
     backdrop-filter: saturate(180%) blur(15px);
     color: #fff;
-    font-size: 2.25rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
     cursor: pointer;
     opacity: 0;
     transition: opacity var(--duration-normal) var(--ease-material);
   }
 
   :global(:root.dark) .home-top__random-hover {
-    background: rgba(0, 132, 255, 0.84);
+    background: rgba(0, 132, 255, 0.86);
   }
 
   .home-top__banner:hover .home-top__random-hover,
@@ -465,19 +463,31 @@ const marqueePairs = [...skillPairs, ...skillPairs];
     opacity: 1;
   }
 
-  .home-top__random-icon {
-    width: 40px;
-    height: 40px;
+  .home-top__random-text {
+    font-size: clamp(2.5rem, 3.2vw, 3.35rem);
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    transform: translateY(8px);
+    transition: transform var(--duration-normal) var(--ease-decelerate);
   }
 
   .home-top__random-arrow {
-    width: 28px;
-    height: 28px;
-    transition: transform var(--duration-fast) var(--ease-material);
+    width: 46px;
+    height: 46px;
+    transform: translateY(8px);
+    transition: transform var(--duration-normal) var(--ease-decelerate);
+  }
+
+  .home-top__banner:hover .home-top__random-text,
+  .home-top__random-hover:focus-visible .home-top__random-text,
+  .home-top__banner:hover .home-top__random-arrow,
+  .home-top__random-hover:focus-visible .home-top__random-arrow {
+    transform: translateY(0);
   }
 
   .home-top__random-hover:hover .home-top__random-arrow {
-    transform: translateX(6px);
+    transform: translateX(10px);
   }
 
   /* 左下：3 个悬停动态伸展的渐变分类卡 */

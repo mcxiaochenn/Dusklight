@@ -4,6 +4,7 @@ import { siteConfig } from "../../config/site";
 import { profileConfig } from "../../config/profile";
 import { getPostHistory } from "../../utils/post-history";
 import { toExternalRedirect } from "../../utils/external-links";
+import { formatPostDate } from "../../utils/date";
 
 interface Props {
   title: string;
@@ -22,7 +23,7 @@ const { title, description, date, updated, cover, author, slug, contentPath, sha
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const resolvedLicense = license === false ? false : (license ?? siteConfig.postLicense);
 const history = resolvedLicense ? getPostHistory(contentPath || slug) : [];
-const formatDate = (value: Date) => new Intl.DateTimeFormat("zh-CN", { dateStyle: "long", timeZone: siteConfig.timezone }).format(value);
+const formatDate = (value: Date) => formatPostDate(value);
 const coverUrl = cover ? new URL(cover, Astro.site).href : undefined;
 const avatarUrl = new URL(profileConfig.avatar, Astro.site).href;
 ---
