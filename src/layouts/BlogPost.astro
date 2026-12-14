@@ -463,7 +463,15 @@ const hasToc = showToc && !isEncrypted && headings.some((h) => h.depth >= 2 && h
     min-width: 0;
     align-self: start;
     border-radius: var(--radius-xl);
-    overflow: hidden;
+    /* 仅横向裁切：纵向保持可见，允许文末评论区表情面板等浮层向下溢出卡片，不被截断 */
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+
+  /* 评论区浮层（表情面板）展开时抬升文章卡片层级，避免被后续页脚等定位元素覆盖 */
+  .article:has(.OwO-open) {
+    position: relative;
+    z-index: 5;
   }
 
   /* 顶部封面图：LiuShen 风格底部渐隐遮罩融入正文 */
@@ -472,6 +480,9 @@ const hasToc = showToc && !isEncrypted && headings.some((h) => h.depth >= 2 && h
     width: 100%;
     height: clamp(190px, 24vw, 280px);
     overflow: hidden;
+    border-radius: inherit;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
     -webkit-mask-image: linear-gradient(#000 0% 48%, transparent 100%);
     mask-image: linear-gradient(#000 0% 48%, transparent 100%);
     margin-bottom: calc(var(--space-4) * -1);

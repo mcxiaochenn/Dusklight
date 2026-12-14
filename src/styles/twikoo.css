@@ -534,9 +534,11 @@
 }
 
 /* ── OwO 表情面板与管理遮罩 ── */
+/* 嵌套在文章毛玻璃卡片（backdrop root）内，溢出卡片的部分无法取到背景模糊，
+   叠加 surface-1 提高底色不透明度（与侧栏 TOC 同一做法），保证置底展开时仍清晰可读。 */
 #comments .OwO .OwO-body {
   z-index: 110;
-  background: var(--glass-dropdown-bg);
+  background: color-mix(in oklab, var(--glass-dropdown-bg) 92%, var(--surface-1));
   -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(var(--glass-saturation)) brightness(var(--glass-brightness));
   backdrop-filter: blur(var(--glass-blur-md)) saturate(var(--glass-saturation)) brightness(var(--glass-brightness));
   border: 1px solid var(--comment-border);
@@ -547,7 +549,7 @@
 }
 
 :root.dark #comments .OwO .OwO-body {
-  background: var(--glass-dropdown-bg);
+  background: color-mix(in oklab, var(--glass-dropdown-bg) 92%, var(--surface-1));
   color: var(--foreground);
 }
 
