@@ -50,6 +50,7 @@
   let comments = $state<WallComment[]>([]);
   let status = $state<"loading" | "ready" | "empty" | "error">("loading");
   let visibleCount = $state(initialBatch);
+  let colCount = $state(3);
   let loadingAll = $state(false);
   let allLoaded = $state(false);
   let crawlDone = $state(0);
@@ -60,6 +61,23 @@
   let crawlController: AbortController | undefined;
 
   let visible = $derived(comments.slice(0, visibleCount));
+  let columns = $derived.by(() => {
+    const count = Math.max(1, colCount);
+    const cols: WallComment[][] = Array.from({ length: count }, () => []);
+    for (let i = 0; i < visible.length; i += 1) {
+      cols[i % count].push(visible[i]);
+    }
+    return cols;
+  });
+  let skeletonColumns = $derived.by(() => {
+    const count = Math.max(1, colCount);
+    const variants = ["short", "tall", "mid", "mid", "short", "tall"];
+    const cols: string[][] = Array.from({ length: count }, () => []);
+    for (let i = 0; i < variants.length; i += 1) {
+      cols[i % count].push(variants[i]);
+    }
+    return cols;
+  });
   let remaining = $derived(Math.max(comments.length - visibleCount, 0));
   let progress = $derived(crawlTotal > 0 ? Math.min(100, Math.round((crawlDone / crawlTotal) * 100)) : 0);
   let totalLabel = $derived(
@@ -277,8 +295,19 @@
   }
 
   onMount(() => {
+    const desktopMq = window.matchMedia("(min-width: 1040px)");
+    const tabletMq = window.matchMedia("(min-width: 680px)");
+    const syncColumns = () => {
+      colCount = desktopMq.matches ? 3 : tabletMq.matches ? 2 : 1;
+    };
+    syncColumns();
+    desktopMq.addEventListener("change", syncColumns);
+    tabletMq.addEventListener("change", syncColumns);
+
     void loadInitial();
     return () => {
+      desktopMq.removeEventListener("change", syncColumns);
+      tabletMq.removeEventListener("change", syncColumns);
       controller?.abort();
       crawlController?.abort();
     };
@@ -317,12 +346,16 @@
   {/if}
 
   {#if status === "loading"}
-    <div class="comment-wall__grid" aria-hidden="true">
-      {#each Array.from({ length: 6 }) as _}
-        <div class="comment-card comment-card--skeleton">
-          <span class="comment-card__skeleton-avatar"></span>
-          <span class="comment-card__skeleton-line"></span>
-          <span class="comment-card__skeleton-line comment-card__skeleton-line--short"></span>
+    <div class="comment-wall__masonry" aria-hidden="true">
+      {#each skeletonColumns as col, colIdx (colIdx)}
+        <div class="comment-wall__column">
+          {#each col as variant, itemIdx (itemIdx)}
+            <div class={`comment-card comment-card--skeleton comment-card--skeleton-${variant}`}>
+              <span class="comment-card__skeleton-avatar"></span>
+              <span class="comment-card__skeleton-line"></span>
+              <span class="comment-card__skeleton-line comment-card__skeleton-line--short"></span>
+            </div>
+          {/each}
         </div>
       {/each}
     </div>
@@ -340,51 +373,55 @@
       <p>去文章里留下第一句话吧。</p>
     </div>
   {:else}
-    <div class="comment-wall__grid">
-      {#each visible as comment (comment.id)}
-        <a
-          class="comment-card"
-          href={comment.href}
-          aria-label={`查看 ${comment.nick} 在${comment.pageTitle}的评论`}
-        >
-          <header class="comment-card__head">
-            <span class="comment-card__avatar" aria-hidden="true">
-              <span class="icon-[fa7-solid--user] comment-card__avatar-fallback"></span>
-              {#if comment.avatar}
-                <img
-                  src={comment.avatar}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  referrerpolicy="no-referrer"
-                  onerror={(event) => fallbackCommentAvatar(event.currentTarget)}
-                />
-              {/if}
-            </span>
-            <span class="comment-card__identity">
-              <strong>{comment.nick}</strong>
-              <span class="comment-card__meta">
-                <time datetime={toDateTime(comment.created)} title={formatAbsoluteTime(comment.created)}>
-                  {formatRelativeTime(comment.created)}
-                </time>
-                {#if comment.isReply}
-                  <span class="comment-card__reply">
-                    <span class="icon-[fa7-solid--reply]" aria-hidden="true"></span>
-                    回复{#if comment.ruser} @{comment.ruser}{/if}
+    <div class="comment-wall__masonry">
+      {#each columns as col, colIdx (colIdx)}
+        <div class="comment-wall__column">
+          {#each col as comment (comment.id)}
+            <a
+              class="comment-card"
+              href={comment.href}
+              aria-label={`查看 ${comment.nick} 在${comment.pageTitle}的评论`}
+            >
+              <header class="comment-card__head">
+                <span class="comment-card__avatar" aria-hidden="true">
+                  <span class="icon-[fa7-solid--user] comment-card__avatar-fallback"></span>
+                  {#if comment.avatar}
+                    <img
+                      src={comment.avatar}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy="no-referrer"
+                      onerror={(event) => fallbackCommentAvatar(event.currentTarget)}
+                    />
+                  {/if}
+                </span>
+                <span class="comment-card__identity">
+                  <strong>{comment.nick}</strong>
+                  <span class="comment-card__meta">
+                    <time datetime={toDateTime(comment.created)} title={formatAbsoluteTime(comment.created)}>
+                      {formatRelativeTime(comment.created)}
+                    </time>
+                    {#if comment.isReply}
+                      <span class="comment-card__reply">
+                        <span class="icon-[fa7-solid--reply]" aria-hidden="true"></span>
+                        回复{#if comment.ruser} @{comment.ruser}{/if}
+                      </span>
+                    {/if}
                   </span>
-                {/if}
-              </span>
-            </span>
-            <span class="comment-card__arrow icon-[fa7-solid--arrow-up-right-from-square]" aria-hidden="true"></span>
-          </header>
+                </span>
+                <span class="comment-card__arrow icon-[fa7-solid--arrow-up-right-from-square]" aria-hidden="true"></span>
+              </header>
 
-          <div class="comment-card__content">{@html comment.html}</div>
+              <div class="comment-card__content">{@html comment.html}</div>
 
-          <footer class="comment-card__foot">
-            <span class="icon-[fa7-solid--file-lines]" aria-hidden="true"></span>
-            <span>{comment.pageTitle}</span>
-          </footer>
-        </a>
+              <footer class="comment-card__foot">
+                <span class="icon-[fa7-solid--file-lines]" aria-hidden="true"></span>
+                <span>{comment.pageTitle}</span>
+              </footer>
+            </a>
+          {/each}
+        </div>
       {/each}
     </div>
 
@@ -518,11 +555,30 @@
     line-height: 1.6;
   }
 
-  .comment-wall__grid {
+  .comment-wall__masonry {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    grid-template-columns: repeat(var(--wall-cols, 3), minmax(0, 1fr));
     gap: var(--space-4);
     align-items: start;
+  }
+
+  .comment-wall__column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  @media (max-width: 1039px) {
+    .comment-wall__masonry {
+      --wall-cols: 2;
+    }
+  }
+
+  @media (max-width: 679px) {
+    .comment-wall__masonry {
+      --wall-cols: 1;
+    }
   }
 
   .comment-card {
@@ -676,6 +732,10 @@
   }
 
   .comment-card__content :global(blockquote) {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
     margin: 0.55em 0;
     padding: 0.45em 0.7em;
     border-left: 2px solid var(--accent);
@@ -778,8 +838,20 @@
   }
 
   .comment-card--skeleton {
-    min-height: 10rem;
+    min-height: 9.5rem;
     pointer-events: none;
+  }
+
+  .comment-card--skeleton-short {
+    min-height: 8.5rem;
+  }
+
+  .comment-card--skeleton-mid {
+    min-height: 10.5rem;
+  }
+
+  .comment-card--skeleton-tall {
+    min-height: 13rem;
   }
 
   .comment-card__skeleton-avatar {
