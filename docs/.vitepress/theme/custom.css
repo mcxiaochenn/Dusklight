@@ -1,0 +1,58 @@
+/* Dusklight 品牌视觉定制：青绿色系、大圆角、系统默认字体栈 */
+:root {
+  --vp-c-brand-1: #0d9488;
+  --vp-c-brand-2: #14b8a6;
+  --vp-c-brand-3: #0f766e;
+  --vp-c-brand-soft: rgba(20, 184, 166, 0.14);
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(125deg, #0d9488 15%, #14b8a6 55%, #06b6d4 100%);
+  --vp-home-hero-image-background-image: linear-gradient(135deg, rgba(20, 184, 166, 0.32) 0%, rgba(6, 182, 212, 0.28) 100%);
+  --vp-home-hero-image-filter: blur(56px);
+
+  --vp-font-family-base: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --vp-font-family-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+.dark {
+  --vp-c-brand-1: #2dd4bf;
+  --vp-c-brand-2: #14b8a6;
+  --vp-c-brand-3: #5eead4;
+  --vp-c-brand-soft: rgba(45, 212, 191, 0.16);
+
+  --vp-home-hero-name-background: linear-gradient(125deg, #2dd4bf 15%, #14b8a6 55%, #38bdf8 100%);
+}
+
+/* 顶栏与首页 Hero LOGO 圆角与质感 */
+.VPNavBarTitle .logo {
+  border-radius: 8px;
+}
+
+.VPHero .image-src {
+  border-radius: 28px;
+  box-shadow: 0 18px 48px -18px rgba(20, 184, 166, 0.45);
+}
+
+/* 贴合 Dusklight 苹果几何大圆角与卡片交互 */
+.VPFeature {
+  border-radius: 18px !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.VPFeature:hover {
+  transform: translateY(-2px);
+  border-color: var(--vp-c-brand-1) !important;
+  box-shadow: 0 10px 28px -12px rgba(20, 184, 166, 0.28);
+}
+
+.VPButton.medium {
+  border-radius: 9999px !important;
+}
+
+.vp-doc .custom-block {
+  border-radius: 14px;
+}
+
+.vp-doc div[class*="language-"] {
+  border-radius: 14px;
+}
