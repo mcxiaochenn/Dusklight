@@ -95,7 +95,7 @@ pnpm preview
 
 主要视觉变量位于 `src/styles/tokens.css`。修改强调色、表面层级、间距、字号和圆角 Token，即可统一调整全站视觉。
 
-首页推荐文章的宽幅图片尺寸、构图与压缩要求见 [首页推荐图规范](docs/HERO-IMAGES.md)。
+首页推荐文章的宽幅图片尺寸、构图与压缩要求见 [首页推荐图规范](docs/dev/HERO-IMAGES.md)。
 
 ## 使用独立内容仓库
 

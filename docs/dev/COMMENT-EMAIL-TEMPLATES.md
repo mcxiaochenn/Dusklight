@@ -1,3 +1,9 @@
+---
+title: 评论邮件通知模板说明
+description: 评论通知邮件 HTML 模板预览与维护说明。
+outline: deep
+---
+
 # Artalk 邮件模板
 
 脚本与三个独立 HTML 位于 scripts/comments/。无需添加 Python 依赖。

@@ -1,3 +1,9 @@
+---
+title: 类型提示清理与回归记录
+description: Astro 与 TypeScript 严格检查零错误、零警告清理与构建验证记录。
+outline: deep
+---
+
 # 类型提示清理与回归
 
 2026-10-28，独立候选 pnpm check 为 0 错误、0 警告、0 提示；pnpm build 完整通过，包含静态产物审计、资源预算和 105 页混淆后处理。未升级依赖或关闭检查。

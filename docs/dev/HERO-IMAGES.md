@@ -1,3 +1,9 @@
+---
+title: 首页推荐图规范
+description: Dusklight 首页 Hero 全站推荐轮播图（bannerCover）的尺寸、构图、格式与压缩规范。
+outline: deep
+---
+
 # 首页推荐图规范
 
 首页 Hero 使用文章 frontmatter 中的 `bannerCover`，与普通文章卡片的 `cover` 分离。`bannerCover` 只服务于“全站推荐”轮播，不应直接复用带大字、角标或竖向构图的文章封面。

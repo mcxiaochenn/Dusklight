@@ -1,3 +1,9 @@
+---
+title: 评论迁移备忘（历史归档）
+description: 历史评论数据迁移演练、备份恢复流程与上线边界备忘录。
+outline: deep
+---
+
 # 评论迁移备忘：Twikoo → Artalk
 
 ## 状态与边界

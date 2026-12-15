@@ -45,3 +45,11 @@ Consult these guides before working on related tasks:
 
 - 新增友链前，先只读查看其公开首页与近期文章标题、分类或标签；不要仅凭站名和简介分类。
 - `friendsData` 的 `tags[0]` 决定友链页分组：内容以开发、编程、工具或项目为主归入“技术”；以日常、随笔、生活记录为主归入“生活”。内容混合时按近期多数判断；仍无法判断时先向用户确认。
+
+## 文档站与开发文档维护
+
+- `docs/` 为独立 VitePress 文档站（通过 `docs/pnpm-workspace.yaml` 与宿主 Astro 仓库隔离），面向用户的主题文档按板块存放在 `docs/guide/`、`docs/pages/`、`docs/config/`、`docs/advanced/`。
+- AI 或开发者编写的开发日志、架构设计、迁移备忘、审查计划、回归报告等内部开发文档，**统一存放在 `docs/dev/`**，并随文档站一同打包发布，禁止散落在仓库根目录或 `docs/` 根目录。
+- 新增 `docs/dev/` 文档必须高质量编写，开头须包含标准 YAML Frontmatter（`title`、`description`、`outline: deep`），并同步在 `docs/.vitepress/config.mts` 侧边栏与 `docs/dev/index.md` 索引中登记。
+- 涉及文档站结构、链接或页面改动时，须运行 `pnpm --dir docs build` 验证构建零报错、零死链。
+

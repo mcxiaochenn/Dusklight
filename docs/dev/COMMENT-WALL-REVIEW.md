@@ -1,3 +1,9 @@
+---
+title: 全站评论与 Anzhiyu 遗留标签审查计划
+description: 全站评论墙与 Hexo/Anzhiyu 遗留标签兼容改动的人工审查清单与验证范围。
+outline: deep
+---
+
 # 全站评论与 Anzhiyu 遗留标签 人工审查计划
 
 ## 1. 本次改动
