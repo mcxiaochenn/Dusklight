@@ -10,6 +10,10 @@ dist/
 # dependencies
 node_modules/
 
+# VitePress 文档站
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+
 # logs
 npm-debug.log*
 yarn-debug.log*

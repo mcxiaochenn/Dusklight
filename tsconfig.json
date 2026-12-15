@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "Temp", "public/vendor"],
+  "exclude": ["dist", "Temp", "public/vendor", "docs"],
   "compilerOptions": {
     "strictNullChecks": true,
     "paths": {
