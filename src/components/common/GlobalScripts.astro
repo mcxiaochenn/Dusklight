@@ -881,6 +881,70 @@
     if (target?.closest("#site-notice-close")) hideSiteNotice();
   });
 
+  /* ── Anzhiyu 遗留标签页与剧透交互 ──
+     文档级委托只绑定一次，ClientRouter 换页后继续对新 DOM 生效。 */
+  function activateLegacyTab(button: HTMLElement) {
+    const group = button.closest<HTMLElement>(".legacy-tabs");
+    if (!group) return;
+    const tabs = [...group.querySelectorAll<HTMLElement>('[role="tab"]')];
+    const index = tabs.indexOf(button);
+    if (index < 0) return;
+
+    tabs.forEach((tab, tabIndex) => {
+      const selected = tabIndex === index;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      const panelId = tab.getAttribute("aria-controls");
+      const panel = panelId ? document.getElementById(panelId) : null;
+      if (panel) panel.hidden = !selected;
+    });
+  }
+
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+
+    const tab = target.closest<HTMLElement>('.legacy-tabs [role="tab"]');
+    if (tab) {
+      event.preventDefault();
+      activateLegacyTab(tab);
+      return;
+    }
+
+    const spoiler = target.closest<HTMLElement>(".spoiler[data-spoiler]");
+    if (spoiler) spoiler.classList.toggle("is-revealed");
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+
+    const tab = target.closest<HTMLElement>('.legacy-tabs [role="tab"]');
+    if (tab) {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      const group = tab.closest<HTMLElement>(".legacy-tabs");
+      if (!group) return;
+      const tabs = [...group.querySelectorAll<HTMLElement>('[role="tab"]')];
+      const index = tabs.indexOf(tab);
+      if (index < 0 || tabs.length === 0) return;
+      let nextIndex = index;
+      if (event.key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length;
+      if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+      if (event.key === "Home") nextIndex = 0;
+      if (event.key === "End") nextIndex = tabs.length - 1;
+      event.preventDefault();
+      tabs[nextIndex]?.focus();
+      activateLegacyTab(tabs[nextIndex]);
+      return;
+    }
+
+    const spoiler = target.closest<HTMLElement>(".spoiler[data-spoiler]");
+    if (spoiler && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      spoiler.classList.toggle("is-revealed");
+    }
+  });
+
   /* ── 控制台欢迎信息与 ASCII 符号字（全会话仅输出一次） ── */
   const win = window as Window & { __dusklightConsolePrinted?: boolean };
   if (!win.__dusklightConsolePrinted) {

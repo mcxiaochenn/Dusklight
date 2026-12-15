@@ -23,6 +23,7 @@ import { remarkFixGithubAdmonitions } from "./src/plugins/remark-fix-github-admo
 import { remarkEscapeNumericColons } from "./src/plugins/remark-escape-numeric-colons.mjs";
 import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
 import { remarkMermaid } from "./src/plugins/remark-mermaid.js";
+import { remarkLegacyAnzhiyu } from "./src/plugins/remark-legacy-anzhiyu.mjs";
 
 import { h } from "hastscript";
 
@@ -39,6 +40,12 @@ import { rehypeExternalRedirect } from "./src/plugins/rehype-external-redirect.m
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
 import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
 import { ImageGridComponent } from "./src/plugins/rehype-component-image-grid.mjs";
+import {
+	LegacyFoldingComponent,
+	LegacyTabsComponent,
+	LegacyTimelineComponent,
+	LegacyNoteComponent,
+} from "./src/plugins/rehype-component-legacy.mjs";
 
 /** @typedef {import("rehype-components").ComponentFunction} ComponentFunction */
 
@@ -124,6 +131,9 @@ export default defineConfig({
 	markdown: {
 		processor: unified({
 			remarkPlugins: [
+			// 存量文章仍带 Hexo/Anzhiyu 的 {% folding %} 等标签，必须在 pangu
+			// 补空格之前转成 AST 节点，否则标签会被拆散成普通文本。
+			remarkLegacyAnzhiyu,
 			// 关闭单 $ 行内公式：口令、价格、Shell 变量等普通文本里的 $…$ 会被误渲染。
 			// 行内公式统一写 $$…$$（段落内的 $$ 仍按行内公式渲染）。
 			[remarkMath, { singleDollarTextMath: false }],
@@ -165,6 +175,10 @@ export default defineConfig({
 						important: createAdmonitionComponent("important"),
 						caution: createAdmonitionComponent("caution"),
 						warning: createAdmonitionComponent("warning"),
+						"legacy-folding": LegacyFoldingComponent,
+						"legacy-tabs": LegacyTabsComponent,
+						"legacy-timeline": LegacyTimelineComponent,
+						"legacy-note": LegacyNoteComponent,
 					},
 				},
 			],
