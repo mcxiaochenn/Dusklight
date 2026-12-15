@@ -46,7 +46,7 @@ The entire visual identity is driven by **CSS custom properties** in `src/styles
 
 - UI and prose use the locally hosted `MiSans Subset`. `scripts/subset-misans.py` regenerates disjoint WOFF2 unicode subsets from an external `MiSansVF.ttf`; do not commit the original ZIP/TTF. Only `misans-core.woff2` is preloaded.
 - Code uses local Maple Mono Normal V7.9 with `calt` and `ss06`; Chinese comments fall back to MiSans. KaTeX formulas retain KaTeX math fonts.
-- Tailwind 4 imports theme/utilities only in `src/styles/tailwind.css`; Preflight is intentionally absent. Svelte 5 is restricted to interactive islands (`SearchDialog`, `SharePoster`).
+- Tailwind 4 imports theme/utilities only in `src/styles/tailwind.css`; Preflight is intentionally absent. Svelte 5 is restricted to interactive islands (`SearchDialog`, `SharePoster`, `RecentComments`, `CommentWall`).
 - `pnpm build` runs Pagefind Extended after Astro. Only non-encrypted article elements marked `data-pagefind-body` are indexed; drafts are not built and comments/navigation are ignored.
 - Article frontmatter supports `share?: boolean` and `license?: false | { name, url }`. The default license is CC BY-NC-SA 4.0. Per-post changelogs read path-specific history from the separate `content/` Git repository and fail soft when history is unavailable.
 
@@ -85,14 +85,14 @@ Content repo layout: `blog/posts/**` (articles, `年/月/序号.标题.md`) + `b
 
 ### Self-Hosted Libraries
 
-All third-party browser-side libraries are self-hosted (no CDN requests except friend avatars and self-hosted Umami analytics):
+All third-party browser-side libraries are self-hosted (no CDN requests except friend avatars, self-hosted Umami analytics, and Twikoo's Cap widget when a captcha is shown):
 
 | Path | Library | Used by |
 |------|---------|---------|
 | `public/vendor/mermaid.min.js` | Mermaid 11.x | `mermaid-render-script.js` (client-side dynamic render) |
 | `public/vendor/fclite.min.css` | Friend-Circle-Lite | `Friend-Circle-Lite.astro` |
 | `public/vendor/fclite.min.js` | Friend-Circle-Lite | `Friend-Circle-Lite.astro` |
-| `public/js/twikoo.min.js` | Twikoo 1.7.15 | `TwikooComments.astro` (dynamic script injection) |
+| `public/vendor/twikoo.all.nocss.js` | Twikoo 2.0.18 | `TwikooComments.astro` (dynamic script injection) |
 
 KaTeX CSS/fonts are imported locally from the direct `katex` dependency. Runtime JS/CSS paths are centralized in `src/config/resources.ts`; do not hardcode them in Astro/Svelte/client scripts. npm/Vite imports, APIs and image URLs are outside this rule.
 
@@ -110,27 +110,25 @@ The site includes a build-time anti-mirror mechanism to redirect visitors on una
 
 Articles can be password-encrypted via frontmatter (`password`, `hint` fields). The `Encryptor.astro` component renders a password prompt and decrypts content client-side using `src/utils/crypto-utils.ts`. Encrypted posts use a separate stylesheet (`src/styles/encrypted-content.css`).
 
-### Twikoo Comments (Self-Hosted 1.7.15)
+### Twikoo Comments (Self-Hosted 2.0.18)
 
-Twikoo is loaded from `public/js/twikoo.min.js` (standard build, not the Tencent-Cloud-only `.all` variant). The loading architecture handles three concerns:
+Twikoo is loaded from `public/vendor/twikoo.all.nocss.js` (2.0.18, no bundled CSS). The loading architecture:
 
 **Dynamic script injection** (`TwikooComments.astro`):
-- Creates a `<script>` tag pointing to `/js/twikoo.min.js` on first load
-- On View Transitions navigation, re-runs `initTwikoo()` without re-creating the script tag
-- Theme change detection via `MutationObserver` on `<html>` class → `twikoo.setTheme()`
+- Creates a `<script>` tag pointing to `/vendor/twikoo.all.nocss.js` on first mount; removes it and the global on `astro:before-swap` so the next page starts clean
+- Mounts into `#comments` with `path: commentPageKey(location.pathname)` so migrated comment threads keep their old page keys
+- Lazy-mounts via `IntersectionObserver` unless the URL has a hash (deep links mount immediately)
+- `onCommentLoaded` dispatches `dusklight:comments-updated`; `RecentComments.svelte` listens and silently refreshes the sidebar
 
-**Style overrides** (`src/styles/twikoo.css`, ~750 lines):
-- All selectors use `#twikoo` prefix (specificity 1,0,0) to beat Twikoo's built-in `.twikoo` (0,1,0)
-- Element UI inline styles (`.el-textarea__inner`, `.el-input__inner`) are patched via JS `setProperty(..., "important")` — CSS alone cannot override them
-- Full glass-card treatment: comments, submit area, tags, code blocks all use `--glass-bg` + `backdrop-filter`
-- Action button icon swap on hover/liked/disliked (`.tk-action-icon` ↔ `.tk-action-icon-solid`)
-- Dark mode: shadows only via `:root.dark`; colors auto-switch through design tokens
+**Style overrides** (`src/styles/twikoo.css` + `twikoo-vendor.css`):
+- Selectors use the `#comments` prefix (specificity 1,0,0); Twikoo 2.x no longer uses the old `#twikoo` wrapper
+- Comments, submit area, tags, and code blocks use `--glass-*` tokens; dark mode flips through tokens
+- The vendor stylesheet is Twikoo's own, imported before the overrides
 - `@media (prefers-reduced-transparency)` fallback for accessibility
 
-**View Transitions compatibility**:
-- Both `DOMContentLoaded` and `astro:page-load` trigger `loadTwikoo()`
-- `injectOverrides()` re-runs after each init (5s MutationObserver window) to catch Element UI's delayed DOM injection
-- The `twikoo` global persists across navigations; only re-initialization is needed
+**Sidebar and wall**:
+- `RecentComments.svelte` requests `GET_RECENT_COMMENTS` with `includeReply: true`; every page (including `/essay/`) is eligible, no hardcoded page exclusion. The header arrow links to `/comments-wall/`
+- `/comments-wall/` (`comments-wall.astro` + `CommentWall.svelte`) shows the latest 100 comments immediately, then can crawl every known comment page with `COMMENT_GET` for full history. Results are deduped by comment id, sorted newest-first, cached in `sessionStorage` for 10 minutes, and rendered through a client-side HTML whitelist (`src/utils/comment-html.ts`)
 
 ### Remark/Rehype Plugin Architecture
 
@@ -139,6 +137,7 @@ Custom markdown plugins live in `src/plugins/` (not in `node_modules`). These ar
 | Plugin | Purpose |
 |---|---|
 | `remark-content.mjs` | Injects `excerpt`, `minutes` (reading time), `words` into frontmatter. CJK-aware: Latin counted at 200 wpm, CJK characters at 400 cpm |
+| `remark-legacy-anzhiyu.mjs` | Converts Hexo/Anzhiyu legacy tags (`{% folding %}`, `{% tabs %}`, `{% timeline %}`, `{% note %}`, `{% kbd %}`, `{% psw %}`, `{% btn %}`) into `legacy-*` AST nodes before pangu/directives. Unclosed tags stay literal and emit a warning |
 | `remark-pangu.mjs` | Inserts whitespace between CJK and Western characters at build time (`pangu.spacingText` on mdast text nodes). Runs before `remarkContent` so excerpts/word counts see the corrected text. Also contains a directive-head repair pass: pangu would insert a space into `:::note[标题]` → `:::note [标题]` and break directive parsing, so the plugin reverts that one space |
 | `remark-mermaid.js` | Extracts Mermaid code blocks for build-time rendering |
 | `remark-fix-github-admonitions.js` | Normalizes GitHub-style `> [!NOTE]` syntax |
@@ -150,6 +149,7 @@ Custom markdown plugins live in `src/plugins/` (not in `node_modules`). These ar
 | `rehype-component-admonition.mjs` | Custom admonition component (`:::note`, `:::tip`, etc.) |
 | `rehype-component-github-card.mjs` | `<github repo="owner/repo">` embed cards |
 | `rehype-component-image-grid.mjs` | `<grid>` image grid layout |
+| `rehype-component-legacy.mjs` | Renders legacy Anzhiyu blocks: `<details>` folding, ARIA tabs, timeline, and flat admonition variants |
 | `mermaid-render-script.js` | Client-side runtime script for dynamic Mermaid rendering with zoom, pan, and fullscreen overlay (injected by `rehype-mermaid.mjs`) |
 | `expressive-code/language-badge.ts` | Expressive Code plugin — language badge on code block frames (registered) |
 
@@ -162,6 +162,7 @@ Custom markdown plugins live in `src/plugins/` (not in `node_modules`). These ar
 ### Markdown Pipeline
 
 Configured in `astro.config.mjs`:
+- **remark-legacy-anzhiyu** → converts `{% folding %}` / `{% tabs %}` / `{% timeline %}` / `{% note %}` / `{% kbd %}` / `{% psw %}` / `{% btn %}` into `legacy-*` nodes before pangu and directives; styles live in `src/styles/legacy-content.css`
 - **remark-math** → parse `$...$` and `$$...$$` math expressions
 - **rehype-katex** → render math with KaTeX (CSS bundled at build time, no CDN)
 - **rehype-slug** → add `id` attributes to headings
@@ -189,14 +190,14 @@ Syntax highlighting is handled by the **`astro-expressive-code`** integration co
 ```
 src/components/
 ├── common/     # Header, Footer, ThemeToggle, BackToTop, ScrollProgress, SiteBackdrop, GlobalScripts, AntiMirror
-├── blog/       # PostCard, PostCardList, ArticleMeta, TOC, TwikooComments, Encryptor
+├── blog/       # PostCard, PostCardList, ArticleMeta, TOC, TwikooComments, CommentWall, Encryptor
 ├── seo/        # SEOHead (meta/OG/canonical), JsonLd
-├── sidebar/    # Sidebar, ProfileCard, Announcement, SiteStats, Calendar, BoringBay
+├── sidebar/    # Sidebar, ProfileCard, Announcement, SiteStats, Calendar, BoringBay, RecentComments
 └── ui/         # Button, Tag, Divider, Card, CodeBlock, Blockquote, Pagination
 ```
 
 - **BaseLayout.astro** — wraps every page: `SEOHead` + `AntiMirror` + `ClientRouter` in `<head>`, then skip-link + SiteBackdrop + Header + `<slot />` + Footer + ScrollProgress + BackToTop + GlobalScripts
-- **GlobalScripts.astro** — the shared client-side JS: image lightbox, back-to-top visibility, scroll reveal (`IntersectionObserver` on `.reveal`). Runs `initAll()` on `DOMContentLoaded`, `astro:page-load`, and Vite HMR `vite:afterUpdate`. Code block copy is **no longer here** — Expressive Code owns it.
+- **GlobalScripts.astro** — the shared client-side JS: image lightbox, back-to-top visibility, scroll reveal (`IntersectionObserver` on `.reveal`), legacy tabs keyboard/click switching, and spoiler reveal. Runs `initAll()` on `DOMContentLoaded`, `astro:page-load`, and Vite HMR `vite:afterUpdate`. Code block copy is **no longer here** — Expressive Code owns it.
 - **SiteBackdrop.astro** — lazy-loads background images after `window.load`, swaps them via a MutationObserver on `<html>` class changes. Image paths are hardcoded (`/images/bg/xiowo-bg-{light,dark}.webp`); light mode is dimmed with `filter: blur(8px) brightness(0.75)`.
 
 **View Transitions are enabled site-wide** — `<ClientRouter />` sits in `BaseLayout`'s `<head>`. This is *why* every piece of client JS must re-initialize on `astro:page-load`: the browser never does a full document load after the first navigation, so `DOMContentLoaded` fires only once.
@@ -242,6 +243,7 @@ Excerpt source: text before a `<!-- more -->` HTML comment if present, otherwise
 | `src/pages/categories/index.astro`, `categories/[category].astro` | 分类索引 + 分类文章列表（nav「文库」下拉的「分类列表」入口） |
 | `src/pages/archive.astro`, `about.astro`, `404.astro` | static pages — archive 显示名「全部文章」（nav「文库」下拉入口） |
 | `src/pages/envelope.astro`, `link.astro` | 留言板 / 友链 — URLs match the live site verbatim so Twikoo threads survive; each embeds `TwikooComments`（`/sponsors/` 已并入 about 的「致谢」卡片并删除页面） |
+| `src/pages/comments-wall.astro`, `comments.astro` | `/comments-wall/` 全站评论墙；`/comments/` 保留旧评论路径，客户端跳转到 `/envelope/`（不进 sitemap） |
 | `src/pages/devices.astro`, `skills.astro` | data-driven pages from `src/data/{devices,skills}.ts` |
 | `src/pages/anime.astro` | `/anime/` — reads gitignored `src/data/bilibili-data.json` fetched by `scripts/update-anime.mjs` in the build chain; empty-state when missing |
 | `src/pages/timeline.astro` | `/timeline/` — 显示名「更新日志」，build-time `git log` grouped by month (CI needs `fetch-depth: 0`) |
@@ -266,7 +268,7 @@ Pagination uses Astro's built-in `paginate()` helper with `pageSize: siteConfig.
 
 Callers: `pages/posts/[...slug].astro` (via `getStaticPaths`), `PostCard`, `PostCardList`, `archive.astro`, `rss.xml.js`. Canonical/OG URLs need no wiring — `SEOHead` derives them from `Astro.url.pathname`.
 
-The `/posts/` prefix and the abbrlink-else-filename rule both **match the existing live blog exactly** (`/posts/p6eae1621/` alongside `/posts/mi-unlock-713/`). That is the point: same URLs means inbound links, search rankings, and **Twikoo comment threads all survive the migration** — `TwikooComments.astro` passes no explicit `path`, so Twikoo keys threads on `location.pathname`. Changing the URL shape orphans every existing comment.
+The `/posts/` prefix and the abbrlink-else-filename rule both **match the existing live blog exactly** (`/posts/p6eae1621/` alongside `/posts/mi-unlock-713/`). That is the point: same URLs means inbound links, search rankings, and **Twikoo comment threads all survive the migration** — `TwikooComments.astro` passes `path: commentPageKey(location.pathname)`, and `comment-paths.json` maps the handful of legacy page keys (`/comments/`, `/equipment/`, `/log/`, `/posts/p562369c9/`) to their current pages. Changing the URL shape orphans existing comments.
 
 `generateAbbrlink()` in the same file computes `md5(title + date)` and is **deliberately not wired into routing** — its output would not match the abbrlinks already published on the live site. abbrlink values come only from frontmatter.
 
@@ -331,7 +333,7 @@ All config is re-exported from `src/config/index.ts` — import via `import { si
 - All CSS uses design tokens from `tokens.css` — no magic numbers
 - Components use scoped `<style>` blocks (Astro auto-scopes with `data-astro-cid-*`)
 - Global styles in `src/styles/` are imported via `global.css` (tokens → reset → base → typography → glass → animations → utilities)
-- **Three stylesheets are deliberately outside that chain** and are imported by the component that needs them, so they don't ship on every page: `expressive-code.css` + `encrypted-content.css` (imported by `layouts/BlogPost.astro`) and `twikoo.css` (imported by `blog/TwikooComments.astro`)
+- **Four stylesheets are deliberately outside that chain** and are imported by the component that needs them, so they don't ship on every page: `expressive-code.css` + `encrypted-content.css` + `legacy-content.css` (imported by `layouts/BlogPost.astro`) and `twikoo.css` (with its vendor stylesheet, imported by `blog/TwikooComments.astro`)
 - `.prose` class in `typography.css` handles all long-form content typography
 - Responsive: `@media (max-width: 768px)` and `@media (max-width: 640px)` breakpoints
 
@@ -340,7 +342,7 @@ All config is re-exported from `src/config/index.ts` — import via `import { si
 `.github/workflows/deploy.yml` handles deployment:
 - Triggers on push to `main` and `repository_dispatch` (content repo updates)
 - Installs pnpm 9, Node 22
-- Runs `pnpm test:sync-content`, fetches content with `pnpm sync-content`, then runs `pnpm build`
+- Runs `pnpm test:sync-content`, `pnpm test:remark` (numeric colon + legacy Anzhiyu), `pnpm test:comment-avatar`, `pnpm test:essay`, fetches content with `pnpm sync-content`, then runs `pnpm build`
 - Pushes `dist/` to the `gh-pages` branch via `peaceiris/actions-gh-pages` (`force_orphan: true`); EdgeOne Pages deploys that branch to `blog.mcxiaochen.top`. The workflow needs `permissions: contents: write` for the branch push — do NOT change it back to Pages-API style (`pages: write`/`id-token: write` + `deploy-pages`) unless the hosting model actually switches to GitHub Pages.
 
 **`pnpm-workspace.yaml` 的 `packages: ['.']` 字段不能删。** 2026-07 曾因缺失该字段导致 CI 全挂:更新后的 pnpm 9 在 `actions/setup-node` 的 `cache: pnpm` 步骤(内部执行 `pnpm store path`)报 `packages field missing or empty`,构建从未越过 Setup Node。同文件里的 `allowBuilds` 是 **pnpm 10 专用字段**(放行 esbuild/sharp 构建脚本)——本地开发是 pnpm 10 靠它生效,而 CI 装 pnpm 9 会静默忽略它(pnpm 9 默认放行所有构建脚本)。这是刻意的版本漂移,不要顺手统一,除非同时验证两边。
@@ -386,3 +388,6 @@ All config is re-exported from `src/config/index.ts` — import via `import { si
 - **`DOMContentLoaded` and `astro:page-load` BOTH fire on the first page load.** Any init function registered on both runs twice on first load. For idempotent work that is harmless; for `addEventListener` it is not. A double-bound toggle handler cancels itself out — this actually shipped, and made the desktop nav dropdown unopenable on first load until a client-side navigation re-ran init on a fresh DOM. Element-level bindings need an idempotency guard (`header.dataset.headerInit`); the flag resets naturally because View Transitions replace the element. Verified by A/B test against a headless browser.
 - **`window` and `document` survive View Transitions; page elements do not.** Listeners bound to them belong at module top level (module scripts execute once per document), never inside a per-navigation init function — otherwise they accumulate one per navigation and their closures pin swapped-out DOM nodes in memory. See the top of `Header.astro`'s script for the intended shape.
 - **`is:inline` scripts must not contain bare JS `{...}` braces.** Astro parses `{}` as template expressions inside `is:inline` scripts, so an IIFE (`(() => {`) or object literal breaks the build with `Expected ',' or '}' but found '.'`. This actually shipped and broke three files in one round (calendar/ProfileCard/homepage). For script-heavy components use a plain `<script data-astro-rerun>` instead — it's bundled as a module (braces safe), `data-astro-rerun` re-runs it after each View Transitions navigation, and data can flow via `data-*` attributes + `JSON.parse` (see `ProfileCard.astro` / `[...page].astro`). `define:vars` is the alternative for `is:inline`-injected data, but only when the script body itself has no bare braces.
+- **`.prose details` is a shared style.** `typography.css` already styles Markdown `<details>` with padding and a dashed `summary` bottom border. `legacy-folding` is also a `<details>`, so `legacy-content.css` must explicitly reset `padding: 0` and `summary` border/margin; without that reset the folding box gets double padding and an extra dashed rule.
+- **Twikoo's recent-comments API is a 100-row summary.** `GET_RECENT_COMMENTS` caps `pageSize` at 100 and strips `pid`/`ruser`; the wall derives "reply" flags by diffing the includeReply sets, and uses per-page `COMMENT_GET` pagination for full history. Do not assume the 100-row payload is the whole site.
+- **`/comments/` is a legacy redirect, not the wall.** Old comment links go through `comments.astro` → `LegacyCommentRedirect` → `/envelope/`; the wall lives at `/comments-wall/` so that redirect and the `comment-paths.json` alias stay intact.
