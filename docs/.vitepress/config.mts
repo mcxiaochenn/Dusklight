@@ -1,17 +1,76 @@
-import { defineConfig } from 'vitepress'
+import { defineConfig, type HeadConfig } from 'vitepress'
+
+const SITE_URL = 'https://docs.dusklight.mcxiaochen.top'
+const SITE_NAME = 'Dusklight 官方文档'
+const SITE_DESC = 'Dusklight — 基于 Astro 7 的现代液态玻璃风格个人博客主题官方文档'
+const OG_IMAGE = `${SITE_URL}/logo.png`
 
 export default defineConfig({
   lang: 'zh-CN',
   title: 'Dusklight',
-  description: 'Dusklight — 基于 Astro 7 的现代液态玻璃风格个人博客主题官方文档',
+  description: SITE_DESC,
   cleanUrls: true,
   lastUpdated: true,
+
+  sitemap: {
+    hostname: SITE_URL,
+  },
 
   head: [
     ['link', { rel: 'icon', href: '/favicon.ico' }],
     ['link', { rel: 'icon', type: 'image/png', href: '/logo.png' }],
     ['meta', { name: 'theme-color', content: '#14b8a6' }],
+    ['meta', { name: 'author', content: '辰渊尘 (ChenDusk)' }],
+    ['meta', { name: 'keywords', content: 'Dusklight, Astro, Astro 博客主题, Svelte 5, 液态玻璃, 个人博客, VitePress, Twikoo, Pagefind' }],
+    ['meta', { name: 'robots', content: 'index, follow' }],
+    ['meta', { property: 'og:site_name', content: SITE_NAME }],
+    ['meta', { property: 'og:locale', content: 'zh_CN' }],
+    ['meta', { property: 'og:image', content: OG_IMAGE }],
+    ['meta', { name: 'twitter:card', content: 'summary' }],
+    ['meta', { name: 'twitter:image', content: OG_IMAGE }],
+    [
+      'script',
+      { type: 'application/ld+json' },
+      JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: SITE_NAME,
+        url: `${SITE_URL}/`,
+        description: SITE_DESC,
+        inLanguage: 'zh-CN',
+        author: {
+          '@type': 'Person',
+          name: '辰渊尘 (ChenDusk)',
+          url: 'https://github.com/mcxiaochenn',
+        },
+      }),
+    ],
   ],
+
+  transformHead({ pageData, siteData }) {
+    const cleanPath = pageData.relativePath
+      .replace(/(^|\/)index\.md$/, '$1')
+      .replace(/\.md$/, '')
+    const canonicalUrl = `${SITE_URL}/${cleanPath}`
+    const isHome = pageData.frontmatter.layout === 'home'
+    const pageTitle = isHome
+      ? SITE_NAME
+      : pageData.title
+        ? `${pageData.title} | ${siteData.title}`
+        : SITE_NAME
+    const pageDesc = pageData.description || siteData.description || SITE_DESC
+
+    const head: HeadConfig[] = [
+      ['link', { rel: 'canonical', href: canonicalUrl }],
+      ['meta', { property: 'og:type', content: isHome ? 'website' : 'article' }],
+      ['meta', { property: 'og:url', content: canonicalUrl }],
+      ['meta', { property: 'og:title', content: pageTitle }],
+      ['meta', { property: 'og:description', content: pageDesc }],
+      ['meta', { name: 'twitter:title', content: pageTitle }],
+      ['meta', { name: 'twitter:description', content: pageDesc }],
+    ]
+    return head
+  },
 
   themeConfig: {
     logo: '/logo.png',
