@@ -138,6 +138,9 @@ import "../../styles/twikoo.css";
         region: commentConfig.twikoo.region || undefined,
         path: commentPageKey(location.pathname),
         lang: "zh-CN",
+        onCommentLoaded: () => {
+          document.dispatchEvent(new CustomEvent("dusklight:comments-updated"));
+        },
       });
 
       if (version !== mountVersion || !el.isConnected) return;

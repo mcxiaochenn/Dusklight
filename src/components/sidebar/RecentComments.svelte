@@ -2,16 +2,9 @@
   import { onMount } from "svelte";
   import { commentPageKey } from "../../utils/comment-path";
   import { fallbackCommentAvatar } from "../../utils/comment-avatar";
-
-  interface RecentCommentResponse {
-    avatar?: string;
-    comment?: string;
-    commentText?: string;
-    created: string | number;
-    id: string;
-    nick: string;
-    url?: string;
-  }
+  import { commentPlainText } from "../../utils/comment-html";
+  import { fetchRecentComments, type TwikooRecentComment } from "../../utils/twikoo";
+  import { formatRelativeTime, toDateTime } from "../../utils/comment-time";
 
   interface RecentComment {
     avatar?: string;
@@ -27,22 +20,22 @@
     siteUrl,
     limit,
     includeReply,
+    allCommentsPath,
+    showAllLink,
   }: {
     envId: string;
     siteUrl: string;
     limit: number;
     includeReply: boolean;
+    allCommentsPath: string;
+    showAllLink: boolean;
   } = $props();
 
   let comments = $state<RecentComment[]>([]);
   let status = $state<"loading" | "ready" | "empty" | "error">("loading");
   let controller: AbortController | undefined;
-
-  function plainText(value: string): string {
-    if (!value) return "";
-    const parsed = new DOMParser().parseFromString(value, "text/html");
-    return parsed.body.textContent?.replace(/\s+/g, " ").trim() || "";
-  }
+  let lastLoadAt = 0;
+  let refreshTimer: number | undefined;
 
   function normalizeHref(url: string | undefined, id: string): string | undefined {
     if (!url) return undefined;
@@ -56,79 +49,71 @@
     }
   }
 
-  function normalize(items: RecentCommentResponse[]): RecentComment[] {
-    return items
-      .filter((item) => !item.url || commentPageKey(item.url) !== "/essay/")
-      .slice(0, limit)
-      .map((item) => ({
-        avatar: item.avatar,
-        content: item.commentText?.trim() || plainText(item.comment || "") || "[空评论]",
-        created: item.created,
-        id: item.id,
-        nick: item.nick?.trim() || "匿名访客",
-        href: normalizeHref(item.url, item.id),
-      }));
+  function normalize(items: TwikooRecentComment[]): RecentComment[] {
+    return items.slice(0, limit).map((item) => ({
+      avatar: item.avatar,
+      content: item.commentText?.trim() || commentPlainText(item.comment || "") || "[空评论]",
+      created: item.created,
+      id: item.id,
+      nick: item.nick?.trim() || "匿名访客",
+      href: normalizeHref(item.url, item.id),
+    }));
   }
 
-  function formatDate(value: string | number): string {
-    const date = new Date(value);
-    if (Number.isNaN(date.valueOf())) return "";
-    const seconds = Math.round((date.valueOf() - Date.now()) / 1000);
-    const formatter = new Intl.RelativeTimeFormat("zh-CN", { numeric: "auto" });
-    if (Math.abs(seconds) < 60) return formatter.format(seconds, "second");
-    const minutes = Math.round(seconds / 60);
-    if (Math.abs(minutes) < 60) return formatter.format(minutes, "minute");
-    const hours = Math.round(minutes / 60);
-    if (Math.abs(hours) < 24) return formatter.format(hours, "hour");
-    const days = Math.round(hours / 24);
-    if (Math.abs(days) < 30) return formatter.format(days, "day");
-    return date.toLocaleDateString("zh-CN", { year: "numeric", month: "short", day: "numeric" });
-  }
-
-  function dateTime(value: string | number): string | undefined {
-    const date = new Date(value);
-    return Number.isNaN(date.valueOf()) ? undefined : date.toISOString();
-  }
-
-  async function load() {
+  async function load(silent = false) {
     controller?.abort();
-    status = "loading";
+    if (!silent) status = "loading";
     controller = new AbortController();
+    lastLoadAt = Date.now();
     try {
-      const response = await fetch(envId, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          event: "GET_RECENT_COMMENTS",
-          includeReply,
-          pageSize: Math.max(limit * 4, 20),
-        }),
+      const data = await fetchRecentComments({
+        envId,
+        includeReply,
+        pageSize: Math.max(limit * 4, 20),
         signal: controller.signal,
       });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const payload = await response.json();
-      const data = Array.isArray(payload) ? payload : payload?.data;
-      if (!Array.isArray(data)) throw new Error("Invalid recent comments response");
       comments = normalize(data);
       status = comments.length ? "ready" : "empty";
     } catch (error) {
       if ((error as Error).name === "AbortError") return;
       console.error("[RecentComments] 加载失败：", error);
-      comments = [];
-      status = "error";
+      if (!silent || !comments.length) {
+        comments = [];
+        status = "error";
+      }
     }
   }
 
   onMount(() => {
     load();
-    return () => controller?.abort();
+
+    const onCommentsUpdated = () => {
+      // Twikoo 初次加载也会触发 onCommentLoaded；刚刚拉过就忽略，避免双请求。
+      if (Date.now() - lastLoadAt < 1500) return;
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        void load(true);
+      }, 250);
+    };
+
+    document.addEventListener("dusklight:comments-updated", onCommentsUpdated);
+    return () => {
+      controller?.abort();
+      window.clearTimeout(refreshTimer);
+      document.removeEventListener("dusklight:comments-updated", onCommentsUpdated);
+    };
   });
 </script>
 
 <section class="recent-comments" aria-labelledby="recent-comments-title" aria-busy={status === "loading"}>
   <header>
-    <span class="icon-[fa7-solid--comments]" aria-hidden="true"></span>
+    <span class="recent-comments__icon icon-[fa7-solid--comments]" aria-hidden="true"></span>
     <h2 id="recent-comments-title">最新评论</h2>
+    {#if showAllLink}
+      <a class="recent-comments__all" href={allCommentsPath} aria-label="查看全站评论" title="查看全站评论">
+        <span class="icon-[fa7-solid--arrow-right]" aria-hidden="true"></span>
+      </a>
+    {/if}
   </header>
 
   {#if status === "loading"}
@@ -138,7 +123,7 @@
   {:else if status === "error"}
     <div class="recent-comments__state">
       <span>评论暂时不可用</span>
-      <button type="button" onclick={load}>重试</button>
+      <button type="button" onclick={() => load()}>重试</button>
     </div>
   {:else}
     <ul>
@@ -154,7 +139,7 @@
             <span class="recent-comments__body">
               <span class="recent-comments__meta">
                 <strong>{comment.nick}</strong>
-                <time datetime={dateTime(comment.created)}>{formatDate(comment.created)}</time>
+                <time datetime={toDateTime(comment.created)}>{formatRelativeTime(comment.created)}</time>
               </span>
               <span class="recent-comments__content">{comment.content}</span>
             </span>
@@ -192,12 +177,48 @@
     color: var(--accent);
   }
 
-  header > span { width: 16px; height: 16px; }
+  .recent-comments__icon {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+  }
 
   h2 {
     margin: 0;
     font-size: var(--text-sm);
     color: var(--foreground);
+  }
+
+  .recent-comments__all {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    margin-left: auto;
+    border-radius: var(--radius-full);
+    color: var(--foreground-muted);
+    text-decoration: none;
+    transition:
+      color var(--duration-fast) var(--ease-material),
+      background var(--duration-fast) var(--ease-material),
+      transform var(--duration-fast) var(--ease-material);
+  }
+
+  .recent-comments__all:hover {
+    color: var(--accent);
+    background: var(--accent-subtle);
+    transform: translateX(1px);
+  }
+
+  .recent-comments__all:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .recent-comments__all span {
+    width: 13px;
+    height: 13px;
   }
 
   ul {

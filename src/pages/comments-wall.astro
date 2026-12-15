@@ -1,0 +1,138 @@
+---
+/**
+ * 全站评论页 — /comments-wall/
+ * 首屏拉取 Twikoo 最近 100 条；需要历史全量时按站点页面清单逐页汇总。
+ */
+import { getCollection } from "astro:content";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import CommentWall from "../components/blog/CommentWall.svelte";
+import { Icon } from "astro-icon/components";
+import { commentConfig } from "../config/comment";
+import { siteConfig } from "../config/site";
+import { getPostUrl } from "../utils/abbrlink";
+import commentPaths from "../config/comment-paths.json";
+
+const posts = (await getCollection("blog")).filter((post) => !post.data.draft);
+
+const staticPages = [
+  { path: "/about/", title: "关于本站" },
+  { path: "/devices/", title: "设备" },
+  { path: "/envelope/", title: "留言板" },
+  { path: "/essay/", title: "即刻短文" },
+  { path: "/link/", title: "友情链接" },
+  { path: "/timeline/", title: "更新日志" },
+  { path: "/categories/", title: "分类" },
+];
+
+const legacyTitles: Record<string, string> = {
+  "/equipment/": "设备",
+  "/log/": "更新日志",
+  "/posts/p562369c9/": "留言板",
+};
+
+const legacyPages = Object.keys(commentPaths)
+  .filter((path) => path !== "/comments/")
+  .map((path) => ({ path, title: legacyTitles[path] || "历史页面" }));
+
+const pageMap = new Map<string, string>();
+for (const page of [...posts.map((post) => ({ path: getPostUrl(post), title: post.data.title })), ...staticPages, ...legacyPages]) {
+  if (!pageMap.has(page.path)) pageMap.set(page.path, page.title);
+}
+
+const pages = [...pageMap.entries()].map(([path, title]) => ({ path, title }));
+---
+
+<BaseLayout title="全站评论" description="浏览站点文章、留言板与即刻短文的全部评论与回复">
+  <section class="section">
+    <div class="page-container">
+      <div class="page-surface comments-wall-page" data-pagefind-ignore>
+        <header class="comments-wall-page__header">
+          <p class="comments-wall-page__eyebrow">
+            <span class="comments-wall-page__icon" aria-hidden="true">
+              <Icon name="fa7-solid:comments" />
+            </span>
+            COMMENTS
+          </p>
+          <h1>全站评论</h1>
+          <p class="comments-wall-page__sub">文章、留言板与即刻短文的每一句回应，都收录在这里。</p>
+        </header>
+
+        <CommentWall
+          client:load
+          envId={commentConfig.twikoo.envId}
+          siteUrl={siteConfig.site}
+          pages={pages}
+        />
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .comments-wall-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .comments-wall-page__header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .comments-wall-page__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: var(--tracking-wide);
+  }
+
+  .comments-wall-page__icon {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-full);
+    background: var(--accent-subtle);
+  }
+
+  .comments-wall-page__icon :global(svg) {
+    width: 13px;
+    height: 13px;
+  }
+
+  .comments-wall-page__header h1 {
+    margin: 0;
+    color: var(--foreground);
+    font-size: var(--text-xl);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.15;
+  }
+
+  .comments-wall-page__sub {
+    max-width: 46rem;
+    margin: 0;
+    color: var(--foreground-muted);
+    font-size: var(--text-sm);
+    line-height: 1.7;
+  }
+
+  @media (max-width: 640px) {
+    .comments-wall-page {
+      gap: var(--space-4);
+    }
+
+    .comments-wall-page__header h1 {
+      font-size: var(--text-lg);
+    }
+  }
+</style>

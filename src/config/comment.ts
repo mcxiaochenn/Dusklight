@@ -13,6 +13,12 @@ export const commentConfig = {
 
   defaultAvatar: "/images/avatar-fallback.svg",
 
+  // 全站评论页入口：侧栏标题右侧的小箭头。
+  allComments: {
+    enabled: true,
+    path: "/comments-wall/",
+  },
+
   recentComments: {
     enabled: true,
     limit: 5,

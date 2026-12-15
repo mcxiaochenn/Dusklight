@@ -50,6 +50,8 @@ const { stats } = Astro.props;
         siteUrl={siteConfig.site}
         limit={commentConfig.recentComments.limit}
         includeReply={commentConfig.recentComments.includeReply}
+        allCommentsPath={commentConfig.allComments.path}
+        showAllLink={commentConfig.allComments.enabled}
       />
     )}
   </div>
