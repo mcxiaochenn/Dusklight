@@ -3,6 +3,13 @@ name: Deploy to gh-pages
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - ".github/workflows/deploy-docs.yml"
+      - "AGENTS.md"
+      - "README.md"
+      - "CLAUDE.md"
+      - "DESIGN.md"
   # 接收内容仓库的触发
   repository_dispatch:
     types: [content-updated]
