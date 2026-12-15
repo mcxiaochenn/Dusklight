@@ -19,6 +19,12 @@ const BLOCK_TAGS = new Set(["folding", "tabs", "timeline", "note"]);
 const INLINE_TAGS = new Set(["kbd", "psw", "btn"]);
 const KNOWN_TAGS = new Set([...BLOCK_TAGS, ...INLINE_TAGS]);
 
+/**
+ * 旧站已删除、当前站点没有对应路由的按钮目标。
+ * 继续生成 <a> 会制造死链（audit:dist 会直接失败），因此保留按钮外观但改成禁用态。
+ */
+const REMOVED_LEGACY_LINKS = new Set(["/todolist/"]);
+
 const NOTE_TYPE_MAP = new Map([
   ["success", "tip"],
   ["danger", "caution"],
@@ -379,11 +385,18 @@ function inlineNode(name, args) {
       children: [],
     });
   }
+  const removed = REMOVED_LEGACY_LINKS.has(button.url);
   return {
     type: "legacyInline",
     data: {
-      hName: "a",
-      hProperties: { class: "legacy-btn", href: button.url },
+      hName: removed ? "span" : "a",
+      hProperties: removed
+        ? {
+            class: "legacy-btn legacy-btn--disabled",
+            title: "旧页面已下线",
+            ariaDisabled: "true",
+          }
+        : { class: "legacy-btn", href: button.url },
     },
     children,
   };

@@ -308,6 +308,17 @@
   transform: translateY(-1px);
 }
 
+.prose .legacy-btn--disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.prose .legacy-btn--disabled:hover {
+  border-color: color-mix(in oklab, var(--accent) 28%, var(--glass-border));
+  background: var(--accent-subtle);
+  transform: none;
+}
+
 .prose .legacy-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

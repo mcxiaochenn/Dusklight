@@ -123,7 +123,7 @@ test("跨段 note 与未知类型映射", () => {
 
 test("kbd / psw / btn 在段落内拆成行内节点", () => {
   const { tree } = run([
-    paragraph("能 {% kbd Ctrl %} 就 {% psw 不过安卓似乎可以 %}，{% btn '/todolist/',待办清单,anzhiyufont anzhiyu-icon-circle-arrow-right %}"),
+    paragraph("能 {% kbd Ctrl %} 就 {% psw 不过安卓似乎可以 %}，{% btn '/x/',待办清单,anzhiyufont anzhiyu-icon-circle-arrow-right %}"),
   ]);
 
   const children = tree.children[0].children;
@@ -133,28 +133,40 @@ test("kbd / psw / btn 在段落内拆成行内节点", () => {
   );
 
   const button = children.find((node) => node.data?.hName === "a");
-  assert.equal(button.data.hProperties.href, "/todolist/");
+  assert.equal(button.data.hProperties.href, "/x/");
   assert.equal(button.children[0].value, "待办清单");
   assert.equal(button.children[1].data.hProperties.class, "legacy-btn__arrow");
 });
 
+test("已删除的旧按钮目标降级为禁用态而不是死链", () => {
+  const { tree } = run([
+    paragraph("{% btn '/todolist/',待办清单,anzhiyufont anzhiyu-icon-circle-arrow-right %}"),
+  ]);
+
+  const button = tree.children[0].children.find((node) => node.data?.hName === "span");
+  assert.ok(button);
+  assert.equal(button.data.hProperties.class, "legacy-btn legacy-btn--disabled");
+  assert.equal(button.data.hProperties.ariaDisabled, "true");
+  assert.equal(button.data.hProperties.href, undefined);
+});
+
 test("btn 兼容 smartypants 生成的弯引号", () => {
   const { tree } = run([
-    paragraph("{% btn ‘/todolist/’,待办清单,anzhiyu-icon-circle-arrow-right %}"),
+    paragraph("{% btn ‘/x/’,待办清单,anzhiyu-icon-circle-arrow-right %}"),
   ]);
 
   const button = tree.children[0].children.find((node) => node.data?.hName === "a");
-  assert.equal(button.data.hProperties.href, "/todolist/");
+  assert.equal(button.data.hProperties.href, "/x/");
   assert.equal(button.children[0].value, "待办清单");
 });
 
 test("btn 兼容 smartypants 把两端都转成左弯引号的情况", () => {
   const { tree } = run([
-    paragraph("{% btn ‘/todolist/‘,待办清单,anzhiyu-icon-circle-arrow-right %}"),
+    paragraph("{% btn ‘/x/‘,待办清单,anzhiyu-icon-circle-arrow-right %}"),
   ]);
 
   const button = tree.children[0].children.find((node) => node.data?.hName === "a");
-  assert.equal(button.data.hProperties.href, "/todolist/");
+  assert.equal(button.data.hProperties.href, "/x/");
 });
 
 test("未闭合的折叠标签保留原文并报告警告", () => {
