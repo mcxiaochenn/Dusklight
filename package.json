@@ -8,7 +8,7 @@
   "scripts": {
     "sync-content": "node scripts/sync-content.js",
     "test:sync-content": "node --test scripts/sync-content.test.mjs",
-    "test:remark": "node --test scripts/remark-numeric-colons.test.mjs scripts/remark-legacy-anzhiyu.test.mjs",
+    "test:remark": "node --test scripts/remark-numeric-colons.test.mjs scripts/remark-legacy-anzhiyu.test.mjs scripts/remark-pangu.test.mjs",
     "test:comment-avatar": "node --test scripts/comments/comment-avatar.test.mjs && python -B -m unittest discover -s scripts/comments -p test_artalk_to_twikoo.py",
     "test:essay": "node --test scripts/essay.test.mjs",
     "init-content": "cp .env.example .env && echo '请编辑 .env 文件配置 CONTENT_REPO_URL'",
