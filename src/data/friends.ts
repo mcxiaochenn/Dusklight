@@ -544,6 +544,21 @@ export const friendsData: FriendItem[] = [
 		siteurl: "https://www.ysjf.com",
 		tags: ["企业"],
 	},
+	{
+		title: "Hazenix 的后端札记",
+		imgurl: "https://blog.hazenix.top/assets/avatar-BCWxo54G.webp",
+		desc: "我会一直走，走到灯火通明",
+		siteurl: "https://blog.hazenix.top/home",
+		tags: ["技术"],
+	},
+	{
+		title: "HYP",
+		imgurl: "https://hyptest.cn/img/1.jpg",
+		desc: "我与我周旋久，宁做我",
+		siteurl: "https://hyptest.cn",
+		rss: "https://hyptest.cn/feed",
+		tags: ["技术"],
+	},
 ];
 
 /** 供友链检测与朋友圈服务共用的数据，保持展示列表的原始顺序。 */
