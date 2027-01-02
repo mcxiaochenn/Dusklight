@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /go/
+Sitemap: https://blog.mcxiaochen.top/sitemap-index.xml
